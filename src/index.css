@@ -533,3 +533,15 @@ p { margin: 0; }
 .blind-summary > div:first-child { display: flex; align-items: baseline; justify-content: space-between; }
 .blind-summary b { font-size: 20px; }
 .blind-lack { font-size: 12px; color: #FFD54A; }
+
+/* S8 구간 상세 · 보강 제안 */
+.blind-detail { display: flex; flex-direction: column; gap: 8px; }
+.blind-detail .detail-head { padding-right: 64px; }
+.compare { width: 100%; border-collapse: collapse; font-size: 14px; }
+.compare th, .compare td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--surface-2); }
+.compare th:first-child { text-align: left; font-weight: 500; }
+.compare thead th { font-size: 12px; font-weight: 400; color: var(--muted); }
+.compare tr.lack td:nth-child(2) { color: #FFD54A; font-weight: 700; }
+.proposal { padding: 12px; border-radius: 12px; background: var(--surface); }
+.proposal .sheet-sub { margin-top: 0; }
+.proposal-item { margin-top: 6px; font-size: 15px; font-weight: 700; color: #FFD54A; }
