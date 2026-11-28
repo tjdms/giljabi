@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { loadFacilities } from '../data.js'
 import { distanceM } from '../lib/nav.js'
-import { formatPhone, isSetupDone, loadGuardianPhone, mapLink, markSetupDone, normalizePhone, saveGuardianPhone, smsHref } from '../lib/guardian.js'
+import { formatPhone, loadGuardianPhone, mapLink, normalizePhone, saveGuardianPhone, smsHref } from '../lib/guardian.js'
 
 const NEAREST_N = 3
 const fmtM = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1)}km` : `${Math.round(m)}m`)
@@ -34,21 +34,6 @@ export function GuardianForm({ initial, onSaved, onLater, laterLabel = '나중�
         <button type="submit" className="nav-start-main">저장</button>
       </div>
     </form>
-  )
-}
-
-// 앱을 처음 열 때 보호자 번호 받기 (건너뛰기 가능)
-export function FirstSetup() {
-  const [open, setOpen] = useState(() => !isSetupDone())
-  if (!open) return null
-  return (
-    <div className="dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="setup-title">
-      <div className="dialog">
-        <p id="setup-title" className="dialog-title">보호자 번호 설정</p>
-        <p className="muted">SOS를 누르면 이 번호로 지금 위치 지도 링크를 문자로 보낼 수 있어요. 문자는 직접 보내기 버튼을 눌러야 가요.</p>
-        <GuardianForm onSaved={() => setOpen(false)} onLater={() => { markSetupDone(); setOpen(false) }} />
-      </div>
-    </div>
   )
 }
 

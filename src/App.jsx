@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import SafetyMap from './components/SafetyMap.jsx'
 import RouteCompare from './components/RouteCompare.jsx'
-import Sos, { FirstSetup } from './components/Sos.jsx'
+import Sos from './components/Sos.jsx'
+import Intro from './components/Intro.jsx'
 import Blindspots from './components/Blindspots.jsx'
 
 // ?capture=1: 슬라이드 캡처용으로 하단 탭·SOS 숨김
@@ -41,7 +42,7 @@ export default function App() {
         ))}
       </nav>
       <Sos />
-      <FirstSetup />
+      <Intro />
     </div>
   )
 }

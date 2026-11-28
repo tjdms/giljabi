@@ -545,3 +545,25 @@ p { margin: 0; }
 .proposal { padding: 12px; border-radius: 12px; background: var(--surface); }
 .proposal .sheet-sub { margin-top: 0; }
 .proposal-item { margin-top: 6px; font-size: 15px; font-weight: 700; color: #FFD54A; }
+
+/* S1 시작 화면 */
+.intro {
+  position: absolute;
+  inset: 0;
+  z-index: 1100;   /* SOS 버튼·대화창 위 */
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 32px 20px calc(20px + env(safe-area-inset-bottom));
+  background: var(--bg);
+  overflow-y: auto;
+}
+.intro-hero { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; min-height: 260px; }
+.intro .mascot.big { width: 150px; height: 150px; }
+.intro-slogan { font-size: 24px; font-weight: 700; line-height: 1.4; }
+.intro-cards { display: flex; flex-direction: column; gap: 8px; }
+.intro-card { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 12px; background: var(--surface); text-align: left; }
+.intro-card-title { font-size: 14px; font-weight: 700; }
+.intro-card-button { border: 1px solid var(--surface-2); align-items: center; font-size: 14px; font-weight: 500; }
+.intro-link { align-self: flex-start; }
+.intro-start { flex: none; padding: 14px; font-size: 16px; }
