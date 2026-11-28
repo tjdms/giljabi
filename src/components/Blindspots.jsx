@@ -19,7 +19,7 @@ const CAPTURE = params.get('capture') === '1'
 const FILTERS = [['all', '전체'], ['light', '조명 부족'], ['cctv', 'CCTV 부족']]
 const PARAM_FILTER = FILTERS.some(([k]) => k === params.get('filter')) ? params.get('filter') : 'all'   // ?filter=light (캡처용)
 
-// "부족: 조명 · CCTV" (목록 중앙값보다 낮은 것). 값이 없으면 정보 없음
+// "부족: 조명 · CCTV" (일반 도로 평균보다 낮은 것). 값이 없으면 정보 없음
 export function lackText(g) {
   if (g.lacks.light === null || g.lacks.cctv === null) return '부족: 정보 없음'
   const parts = [g.lacks.light && '조명', g.lacks.cctv && 'CCTV'].filter(Boolean)
@@ -132,7 +132,7 @@ export default function Blindspots() {
                 </button>
               ))}
             </div>
-            <p className="muted">부족 = 묶음 평균 조명(light_n)·CCTV(cctv_n) 지수가 목록 전체 중앙값보다 낮음</p>
+            <p className="muted">부족 = 묶음 평균 조명(light_n)·CCTV(cctv_n) 지수가 일반 도로 평균보다 낮음</p>
           </div>
         )}
 
@@ -194,13 +194,12 @@ function BlindDetail({ g, rank, data, stats, onBack }) {
 
       <p className="sheet-sub">분석 범위 평균과 비교</p>
       <table className="compare">
-        <thead><tr><th /><th>이 길</th><th>목록 중앙값</th><th>일반 도로 평균</th></tr></thead>
+        <thead><tr><th /><th>이 길</th><th>일반 도로 평균</th></tr></thead>
         <tbody>
           {rows.map(([label, key, k]) => (
             <tr key={k} className={g.lacks[k] ? 'lack' : ''}>
               <th>{label} 지수</th>
               <td>{idx(g[key])}</td>
-              <td>{idx(data.median[k])}</td>
               <td>{idx(data.baseline[k])}</td>
             </tr>
           ))}
@@ -214,8 +213,8 @@ function BlindDetail({ g, rank, data, stats, onBack }) {
         <p className="sheet-sub">보강 제안</p>
         {unknown ? <p>정보 없음</p>
           : proposals.length ? proposals.map((t) => <p key={t} className="proposal-item">{t}</p>)
-          : <p className="muted">조명·CCTV 모두 목록 중앙값 이상이에요</p>}
-        <p className="muted">부족 기준: 목록 {data.groups.length}곳의 중앙값보다 낮음. 몇 개를 더 둘지는 현장 조사로 정해야 해요</p>
+          : <p className="muted">조명·CCTV 모두 일반 도로 평균 이상이에요</p>}
+        <p className="muted">부족 기준: 일반 도로 평균보다 낮음. 몇 개를 더 둘지는 현장 조사로 정해야 해요</p>
       </div>
     </section>
   )

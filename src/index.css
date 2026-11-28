@@ -567,3 +567,7 @@ p { margin: 0; }
 .intro-card-button { border: 1px solid var(--surface-2); align-items: center; font-size: 14px; font-weight: 500; }
 .intro-link { align-self: flex-start; }
 .intro-start { flex: none; padding: 14px; font-size: 16px; }
+
+/* S6·S8: 떠 있는 SOS 버튼(오른쪽 12px, 지름 56px)이 목록을 가리지 않게 오른쪽에 빈 칸 + 아래 여백 */
+.section-list { padding-right: 60px; padding-bottom: 24px; }
+.blind-detail { padding-right: 60px; padding-bottom: 24px; }
