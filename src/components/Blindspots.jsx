@@ -16,6 +16,15 @@ const fmtM = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1)}km` : `${Math.round(m)
 const params = new URLSearchParams(window.location.search)
 const PICK = Number(params.get('pick')) || null
 const CAPTURE = params.get('capture') === '1'
+const FILTERS = [['all', '전체'], ['light', '조명 부족'], ['cctv', 'CCTV 부족']]
+const PARAM_FILTER = FILTERS.some(([k]) => k === params.get('filter')) ? params.get('filter') : 'all'   // ?filter=light (캡처용)
+
+// "부족: 조명 · CCTV" (목록 중앙값보다 낮은 것). 값이 없으면 정보 없음
+export function lackText(g) {
+  if (g.lacks.light === null || g.lacks.cctv === null) return '부족: 정보 없음'
+  const parts = [g.lacks.light && '조명', g.lacks.cctv && 'CCTV'].filter(Boolean)
+  return `부족: ${parts.length ? parts.join(' · ') : '없음'}`
+}
 
 // 사각지대 탭: 골목·이면도로 중 위험 노출량이 큰 곳 목록 + 지도에서 위치 보기
 export default function Blindspots() {
@@ -26,6 +35,7 @@ export default function Blindspots() {
   const [error, setError] = useState(null)
   const [shown, setShown] = useState(PAGE)
   const [selected, setSelected] = useState(null)
+  const [filter, setFilter] = useState(PARAM_FILTER)
 
   useEffect(() => {
     loadEdges().then(setEdges).catch((err) => setError(err.message))
@@ -33,6 +43,9 @@ export default function Blindspots() {
 
   const data = useMemo(() => (edges ? buildBlindspots(edges, PLACES) : null), [edges])
   const groups = data?.groups ?? []
+  // 순위는 전체 목록 기준 그대로, 필터는 보이는 줄만 거름
+  const ranked = useMemo(() => groups.map((g, i) => ({ g, rank: i + 1 })), [groups])
+  const filtered = filter === 'all' ? ranked : ranked.filter(({ g }) => g.lacks[filter] === true)
 
   useEffect(() => {
     if (PICK && groups[PICK - 1]) setSelected(groups[PICK - 1])
@@ -107,22 +120,37 @@ export default function Blindspots() {
           </p>
         </header>
 
+        {data && (
+          <div className="blind-summary">
+            <div><span className="muted">목록에 오른 곳</span><b>{groups.length.toLocaleString()}곳</b></div>
+            <div className="chips" role="group" aria-label="필터">
+              {FILTERS.map(([k, label]) => (
+                <button key={k} className={`chip ${filter === k ? 'on' : ''}`} onClick={() => { setFilter(k); setShown(PAGE) }} aria-pressed={filter === k}>
+                  {label}{k === 'all' ? '' : ` ${ranked.filter(({ g }) => g.lacks[k] === true).length}`}
+                </button>
+              ))}
+            </div>
+            <p className="muted">부족 = 묶음 평균 조명(light_n)·CCTV(cctv_n) 지수가 목록 전체 중앙값보다 낮음</p>
+          </div>
+        )}
+
         {shownError && <p className="form-error" role="alert">{shownError}</p>}
         {!edges && !shownError && <p className="muted">불러오는 중…</p>}
 
         <ol className="blind-items">
-          {groups.slice(0, shown).map((g, i) => {
+          {filtered.slice(0, shown).map(({ g, rank }) => {
             const on = selected?.key === g.key
             return (
               <li key={g.key}>
                 <button className={`blind-item ${on ? 'on' : ''}`} onClick={() => setSelected(on ? null : g)} aria-pressed={on}>
-                  <span className="blind-rank">{i + 1}</span>
+                  <span className="blind-rank">{rank}</span>
                   <span className="score-badge small" style={{ background: safetyColor(g.score / 100) }}>{Math.round(g.score)}</span>
                   <span className="blind-text">
                     <span className="blind-name">{g.label}</span>
                     <span className="muted">
                       위험 노출량 {Math.round(g.exposure)} · 길이 {fmtM(g.length)} · 최대 통과 {g.usageMax}회
                     </span>
+                    <span className="blind-lack">{lackText(g)}</span>
                     <span className="muted">
                       {HIGHWAY_LABELS[g.highway] ?? '길'}{g.count > 1 ? ` 등 구간 ${g.count}개` : ''}
                       {g.near ? ` · ${g.near.label}에서 ${fmtM(g.near.d)}` : ''}
@@ -133,8 +161,8 @@ export default function Blindspots() {
             )
           })}
         </ol>
-        {shown < groups.length && (
-          <button className="chip blind-more" onClick={() => setShown((n) => n + PAGE)}>더 보기 ({groups.length - shown}곳 남음)</button>
+        {shown < filtered.length && (
+          <button className="chip blind-more" onClick={() => setShown((n) => n + PAGE)}>더 보기 ({filtered.length - shown}곳 남음)</button>
         )}
       </section>
     </div>
