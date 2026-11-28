@@ -2,6 +2,10 @@ import { useState } from 'react'
 import SafetyMap from './components/SafetyMap.jsx'
 import RouteCompare from './components/RouteCompare.jsx'
 import Sos, { FirstSetup } from './components/Sos.jsx'
+import Blindspots from './components/Blindspots.jsx'
+
+// ?capture=1: 슬라이드 캡처용으로 하단 탭·SOS 숨김
+const CAPTURE = new URLSearchParams(window.location.search).get('capture') === '1'
 
 const TABS = [
   { id: 'map', label: '안전도 지도', icon: '◎' },
@@ -17,16 +21,11 @@ export default function App() {
   })
 
   return (
-    <div className="app">
+    <div className={`app ${CAPTURE ? 'capture' : ''}`}>
       <main className="screen">
         {tab === 'map' && <SafetyMap />}
         {tab === 'route' && <RouteCompare />}
-        {tab === 'blind' && (
-          <div className="placeholder">
-            <p className="placeholder-title">{TABS.find((t) => t.id === tab).label}</p>
-            <p>준비 중이에요</p>
-          </div>
-        )}
+        {tab === 'blind' && <Blindspots />}
       </main>
       <nav className="tabbar">
         {TABS.map((t) => (
