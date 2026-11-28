@@ -1,6 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { compareRoutes } from '../lib/route.js'
 import { NAV_OPTIONS, distanceM, lineLengthM, offsetFromRoute, pointAlongM, progressOn, routeLine } from '../lib/nav.js'
+import { formatPhone, loadGuardianPhone, mapLink, smsHref } from '../lib/guardian.js'
+import { GuardianForm } from './Sos.jsx'
+import { loadFacilities } from '../data.js'
+import { countNear, makeFacilityIndex } from '../lib/facilityNear.js'
+import { isNoDataArea } from '../lib/areas.js'
+import { roadLabel } from '../lib/roads.js'
+
+// 내 위치 표시 + 옆에 마스코트 자리(작은 원) + 말풍선
+const meContent = (bubble) => `<div class="me-wrap"><div class="me-dot"></div><div class="mascot mini">마스<br>코트</div>${
+  bubble ? `<div class="bubble">${bubble}</div>` : ''}</div>`
 
 const SAFE_COLOR = '#6EC6FF'
 const DEMO_TICK_MS = 200
@@ -9,7 +19,10 @@ const fmtM = (m) => (m >= 1000 ? `${(m / 1000).toFixed(2)}km` : `${Math.round(m)
 // 실시간 안내. mode: 'gps'(실제 위치) 또는 'demo'(경로를 따라 일정 속도로 움직임, 발표 시연용)
 // 지도는 경로 비교 화면의 지도를 같이 씀. GL 지도를 하나 더 만들면 두 번째 지도에
 // 커스텀 스타일이 안 먹고 밝은 기본 스타일로 뜨는 경우가 있어서 (스타일 요청이 한 지도에서만 나감)
-export default function Navigation({ maps, map, graph, route, dest, mode, onExit }) {
+// ?speed=10 으로 데모 배속 정하기 (캡처용)
+const PARAM_SPEED = Number(new URLSearchParams(window.location.search).get('speed'))
+
+export default function Navigation({ maps, map, graph, route, dest, mode, onExit, onHome }) {
   const [current, setCurrent] = useState(route)   // 따라가는 안심 경로 (재탐색하면 바뀜)
   const line = useMemo(() => routeLine(current.coords), [current])
   const totalM = useMemo(() => lineLengthM(line), [line])
@@ -17,7 +30,7 @@ export default function Navigation({ maps, map, graph, route, dest, mode, onExit
   const [status, setStatus] = useState('nav')      // 'nav' | 'arrived'
   const [notice, setNotice] = useState(null)
   const [gpsError, setGpsError] = useState(null)
-  const [speed, setSpeed] = useState(5)
+  const [speed, setSpeed] = useState(NAV_OPTIONS.demoSpeeds.includes(PARAM_SPEED) ? PARAM_SPEED : 5)
   const [paused, setPaused] = useState(false)
   const [follow, setFollow] = useState(true)
   const [reroutes, setReroutes] = useState(0)
@@ -25,8 +38,40 @@ export default function Navigation({ maps, map, graph, route, dest, mode, onExit
   const offCount = useRef(0)
   const startedAt = useRef(Date.now())
   const walked = useRef({ m: 0, last: null })
+  const arrivedAt = useRef(null)
+  const [phone, setPhone] = useState(() => loadGuardianPhone())
+  const [phoneForm, setPhoneForm] = useState(false)
 
   const prog = useMemo(() => (pos ? progressOn(line, pos.latlng, totalM) : null), [pos, line, totalM])
+
+  // 지금 구간: 경로 위 진행 거리로 경로의 몇 번째 구간인지 찾음
+  const [facIndex, setFacIndex] = useState(null)
+  useEffect(() => {
+    loadFacilities().then((f) => setFacIndex(makeFacilityIndex(f, ['cctv', 'bell']))).catch(() => setFacIndex(null))
+  }, [])
+  const segInfo = useMemo(() => {
+    const cum = [0]
+    for (const f of current.path) cum.push(cum.at(-1) + f.properties.length)
+    return { cum, near: new Map() }   // near: 구간 번호 → 시설 수 (필요할 때 세고 저장)
+  }, [current])
+  const segIdx = useMemo(() => {
+    if (!prog || !current.path.length) return null
+    const { cum } = segInfo
+    const m = (prog.alongM / (totalM || 1)) * cum.at(-1)   // turf 길이와 구간 length 합이 조금 달라서 비율로 맞춤
+    const i = cum.findIndex((c) => c >= m) - 1
+    return Math.min(Math.max(i, 0), current.path.length - 1)
+  }, [prog, segInfo, current, totalM])
+  const seg = useMemo(() => {
+    if (segIdx === null) return null
+    const f = current.path[segIdx]
+    const p = f.properties
+    if (facIndex && !segInfo.near.has(segIdx)) segInfo.near.set(segIdx, countNear(facIndex, [f]))
+    return {
+      label: p.name ?? roadLabel(p),
+      score: isNoDataArea(p) ? null : p.safety * 100,
+      near: segInfo.near.get(segIdx) ?? null,
+    }
+  }, [segIdx, current, segInfo, facIndex])
 
   // 데모: 새 경로가 생기면 그 시작점부터 다시 걸음
   useEffect(() => { demoAlong.current = 0 }, [line])
@@ -64,6 +109,8 @@ export default function Navigation({ maps, map, graph, route, dest, mode, onExit
 
     const near = (p) => distanceM(pos.latlng, p) <= NAV_OPTIONS.arriveM
     if (near(current.coords.at(-1)) || near(dest)) {
+      arrivedAt.current = Date.now()
+      setPhone(loadGuardianPhone())   // 안내 중에 SOS에서 번호를 넣었을 수 있음
       setStatus('arrived')
       navigator.vibrate?.(300)
       return
@@ -126,7 +173,7 @@ export default function Navigation({ maps, map, graph, route, dest, mode, onExit
       position: new maps.LatLng(...route.coords[0]),
       clickable: false,
       zIndex: 200,
-      icon: { content: '<div class="me-dot"></div>', anchor: new maps.Point(11, 11) },
+      icon: { content: meContent(null), anchor: new maps.Point(11, 11) },
     })
     const l = maps.Event.addListener(map, 'dragstart', () => setFollow(false))
     return () => { maps.Event.removeListener(l); meRef.current?.setMap(null) }
@@ -139,10 +186,22 @@ export default function Navigation({ maps, map, graph, route, dest, mode, onExit
     if (follow) map.setCenter(ll)
   }, [maps, map, pos, follow])
 
+  // 말풍선: 지금 구간 50m 안에 실제로 있는 CCTV·비상벨만 보고 정함
+  const bubble = !seg?.near ? null
+    : seg.near.cctv && seg.near.bell ? '여긴 CCTV·비상벨이 있어요'
+    : seg.near.cctv ? '여긴 CCTV가 있어요'
+    : seg.near.bell ? '여긴 비상벨이 있어요'
+    : null
+  useEffect(() => {
+    if (!maps || !meRef.current) return
+    meRef.current.setIcon({ content: meContent(status === 'nav' ? bubble : null), anchor: new maps.Point(11, 11) })
+  }, [maps, map, route, bubble, status])
+
   const jumpOff = () => setPos({ latlng: offsetFromRoute(line, demoAlong.current, 45), accuracy: 0 })
   const remainingM = prog ? prog.remainingM : totalM
   const doneRatio = totalM ? 1 - remainingM / totalM : 0
-  const elapsedMin = Math.max(1, Math.round((Date.now() - startedAt.current) / 60000))
+  const elapsedMin = Math.max(1, Math.round(((arrivedAt.current ?? Date.now()) - startedAt.current) / 60000))
+  const arrivedMsg = `[길잡이들] 무사히 도착했어요.${pos ? ` 지금 위치: ${mapLink(pos.latlng)}` : ''}`
 
   return (
     <div className="nav-overlay">
@@ -173,6 +232,12 @@ export default function Navigation({ maps, map, graph, route, dest, mode, onExit
           </div>
           {!pos && mode === 'gps' && !gpsError && <p className="muted">위치를 찾는 중이에요…</p>}
           {prog && prog.offM > 10 && <p className="muted">경로에서 {Math.round(prog.offM)}m 떨어져 있어요</p>}
+          {seg && (
+            <p className="nav-seg">
+              지금 구간: {seg.label} · {seg.score === null ? '공공데이터 미포함' : `안전점수 ${Math.round(seg.score)}점`}
+              {seg.near ? ` · CCTV ${seg.near.cctv} · 비상벨 ${seg.near.bell}` : ''}
+            </p>
+          )}
           {mode === 'demo' && (
             <div className="od-actions" role="group" aria-label="데모 조작">
               <button className="chip on" onClick={() => setPaused((p) => !p)}>{paused ? '다시 걷기' : '멈추기'}</button>
@@ -184,13 +249,31 @@ export default function Navigation({ maps, map, graph, route, dest, mode, onExit
           )}
         </section>
       ) : (
-        <section className="nav-arrived" aria-label="도착">
-          <p className="nav-arrived-title">도착했어요</p>
-          <p className="muted">
-            걸은 거리 {fmtM(walked.current.m)}{mode === 'gps' ? ` · ${elapsedMin}분` : ''}
-            {reroutes ? ` · 경로 다시 찾기 ${reroutes}번` : ''}
-          </p>
-          <button className="chip on" onClick={onExit}>경로 화면으로</button>
+        <section className="arrived-screen" aria-label="도착">
+          <div className="mascot big" aria-hidden>마스코트</div>
+          <p className="nav-arrived-title">무사히 도착했어요!</p>
+          <div className="stat-row">
+            <div><b>{fmtM(walked.current.m)}</b><span>걸은 거리</span></div>
+            {/* 데모는 배속으로 움직여서 실제 걸린 시간이 아님 */}
+            <div><b>{mode === 'gps' ? `${elapsedMin}분` : '정보 없음'}</b><span>걸린 시간{mode === 'demo' ? ' (데모)' : ''}</span></div>
+            <div><b>{current.score === null ? '정보 없음' : `${Math.round(current.score)}점`}</b><span>평균 안전점수</span></div>
+          </div>
+          {reroutes > 0 && <p className="muted">경로 다시 찾기 {reroutes}번 · 점수는 마지막 안심 경로 기준</p>}
+
+          <div className="arrived-actions">
+            {phone ? (
+              <a className="nav-start-main arrived-sms" href={smsHref(phone, arrivedMsg)}>
+                보호자에게 도착 알리기
+                <span className="sos-sub">{formatPhone(phone)} · 문자 앱이 열려요</span>
+              </a>
+            ) : phoneForm ? (
+              <GuardianForm onSaved={(p) => { setPhone(p); setPhoneForm(false) }} onLater={() => setPhoneForm(false)} laterLabel="취소" />
+            ) : (
+              <button className="chip on arrived-wide" onClick={() => setPhoneForm(true)}>보호자 번호 넣기</button>
+            )}
+            <button className="nav-start-main arrived-home" onClick={onHome}>홈으로</button>
+            <button className="sos-link" onClick={onExit}>경로 화면으로</button>
+          </div>
         </section>
       )}
     </div>

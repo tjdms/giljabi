@@ -1,18 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { loadFacilities } from '../data.js'
 import { distanceM } from '../lib/nav.js'
-import { formatPhone, isSetupDone, loadGuardianPhone, markSetupDone, normalizePhone, saveGuardianPhone } from '../lib/guardian.js'
+import { formatPhone, loadGuardianPhone, mapLink, normalizePhone, saveGuardianPhone, smsHref } from '../lib/guardian.js'
 
 const NEAREST_N = 3
 const fmtM = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1)}km` : `${Math.round(m)}m`)
 
-// 지도 링크: 받는 쪽 폰에 어떤 지도 앱이 있든 열리도록 구글 지도 검색 주소 사용
-const mapLink = ([lat, lng]) => `https://www.google.com/maps/search/?api=1&query=${lat.toFixed(6)},${lng.toFixed(6)}`
-
-// sms: 본문 붙이기 — "?&body=" 형식이 iOS·Android 둘 다 열림
-const smsHref = (phone, body) => `sms:${phone}?&body=${encodeURIComponent(body)}`
-
-function GuardianForm({ initial, onSaved, onLater, laterLabel = '나중에' }) {
+export function GuardianForm({ initial, onSaved, onLater, laterLabel = '나중에' }) {
   const [value, setValue] = useState(initial ? formatPhone(initial) : '')
   const [error, setError] = useState(null)
   const save = (e) => {
@@ -40,21 +34,6 @@ function GuardianForm({ initial, onSaved, onLater, laterLabel = '나중에' }) {
         <button type="submit" className="nav-start-main">저장</button>
       </div>
     </form>
-  )
-}
-
-// 앱을 처음 열 때 보호자 번호 받기 (건너뛰기 가능)
-export function FirstSetup() {
-  const [open, setOpen] = useState(() => !isSetupDone())
-  if (!open) return null
-  return (
-    <div className="dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="setup-title">
-      <div className="dialog">
-        <p id="setup-title" className="dialog-title">보호자 번호 설정</p>
-        <p className="muted">SOS를 누르면 이 번호로 지금 위치 지도 링크를 문자로 보낼 수 있어요. 문자는 직접 보내기 버튼을 눌러야 가요.</p>
-        <GuardianForm onSaved={() => setOpen(false)} onLater={() => { markSetupDone(); setOpen(false) }} />
-      </div>
-    </div>
   )
 }
 

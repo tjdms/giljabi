@@ -35,3 +35,9 @@ export const formatPhone = (d) => (d?.length === 11 ? `${d.slice(0, 3)}-${d.slic
 // 처음 설정 화면을 이미 봤는지 (번호 저장 또는 "나중에")
 export const isSetupDone = () => read(SETUP_KEY) === '1'
 export const markSetupDone = () => write(SETUP_KEY, '1')
+
+// 지도 링크: 받는 쪽 폰에 어떤 지도 앱이 있든 열리도록 구글 지도 검색 주소 사용
+export const mapLink = ([lat, lng]) => `https://www.google.com/maps/search/?api=1&query=${lat.toFixed(6)},${lng.toFixed(6)}`
+
+// sms: 본문 붙이기 — "?&body=" 형식이 iOS·Android 둘 다 열림
+export const smsHref = (phone, body) => `sms:${phone}?&body=${encodeURIComponent(body)}`

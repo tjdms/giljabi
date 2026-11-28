@@ -16,6 +16,15 @@ const fmtM = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1)}km` : `${Math.round(m)
 const params = new URLSearchParams(window.location.search)
 const PICK = Number(params.get('pick')) || null
 const CAPTURE = params.get('capture') === '1'
+const FILTERS = [['all', '전체'], ['light', '조명 부족'], ['cctv', 'CCTV 부족']]
+const PARAM_FILTER = FILTERS.some(([k]) => k === params.get('filter')) ? params.get('filter') : 'all'   // ?filter=light (캡처용)
+
+// "부족: 조명 · CCTV" (일반 도로 평균보다 낮은 것). 값이 없으면 정보 없음
+export function lackText(g) {
+  if (g.lacks.light === null || g.lacks.cctv === null) return '부족: 정보 없음'
+  const parts = [g.lacks.light && '조명', g.lacks.cctv && 'CCTV'].filter(Boolean)
+  return `부족: ${parts.length ? parts.join(' · ') : '없음'}`
+}
 
 // 사각지대 탭: 골목·이면도로 중 위험 노출량이 큰 곳 목록 + 지도에서 위치 보기
 export default function Blindspots() {
@@ -26,6 +35,7 @@ export default function Blindspots() {
   const [error, setError] = useState(null)
   const [shown, setShown] = useState(PAGE)
   const [selected, setSelected] = useState(null)
+  const [filter, setFilter] = useState(PARAM_FILTER)
 
   useEffect(() => {
     loadEdges().then(setEdges).catch((err) => setError(err.message))
@@ -33,6 +43,9 @@ export default function Blindspots() {
 
   const data = useMemo(() => (edges ? buildBlindspots(edges, PLACES) : null), [edges])
   const groups = data?.groups ?? []
+  // 순위는 전체 목록 기준 그대로, 필터는 보이는 줄만 거름
+  const ranked = useMemo(() => groups.map((g, i) => ({ g, rank: i + 1 })), [groups])
+  const filtered = filter === 'all' ? ranked : ranked.filter(({ g }) => g.lacks[filter] === true)
 
   useEffect(() => {
     if (PICK && groups[PICK - 1]) setSelected(groups[PICK - 1])
@@ -94,7 +107,7 @@ export default function Blindspots() {
       </div>
 
       <section className="blind-list" aria-label="사각지대 목록">
-        <header className="blind-head">
+        {!selected && <header className="blind-head">
           <h1 className="brand">사각지대</h1>
           <p className="muted">
             골목·이면도로 중 위험 노출량이 큰 순서 · 위험 노출량 = Σ (1 − 안전도) × 통과 횟수 × 길이 ÷ 100
@@ -105,24 +118,41 @@ export default function Blindspots() {
             {data && ` 큰길과 큰길 옆 인도 ${data.streetlightSkipped.toLocaleString()}구간은 가로등 데이터가 없어(가로등 미반영) 뺐어요.`}
             {' '}아파트 단지·캠퍼스·학교 안, 남구 밖(데이터 없음), 산책로·계단, 한 번도 안 지나간 길도 뺐어요. "○○ 부근"은 이름 없는 길에 가장 가까운 도로 이름을 붙인 거예요
           </p>
-        </header>
+        </header>}
+
+        {selected && data && <BlindDetail g={selected} rank={rank} data={data} stats={stats} onBack={() => setSelected(null)} />}
+
+        {!selected && data && (
+          <div className="blind-summary">
+            <div><span className="muted">목록에 오른 곳</span><b>{groups.length.toLocaleString()}곳</b></div>
+            <div className="chips" role="group" aria-label="필터">
+              {FILTERS.map(([k, label]) => (
+                <button key={k} className={`chip ${filter === k ? 'on' : ''}`} onClick={() => { setFilter(k); setShown(PAGE) }} aria-pressed={filter === k}>
+                  {label}{k === 'all' ? '' : ` ${ranked.filter(({ g }) => g.lacks[k] === true).length}`}
+                </button>
+              ))}
+            </div>
+            <p className="muted">부족 = 묶음 평균 조명(light_n)·CCTV(cctv_n) 지수가 일반 도로 평균보다 낮음</p>
+          </div>
+        )}
 
         {shownError && <p className="form-error" role="alert">{shownError}</p>}
         {!edges && !shownError && <p className="muted">불러오는 중…</p>}
 
-        <ol className="blind-items">
-          {groups.slice(0, shown).map((g, i) => {
+        {!selected && <ol className="blind-items">
+          {filtered.slice(0, shown).map(({ g, rank }) => {
             const on = selected?.key === g.key
             return (
               <li key={g.key}>
                 <button className={`blind-item ${on ? 'on' : ''}`} onClick={() => setSelected(on ? null : g)} aria-pressed={on}>
-                  <span className="blind-rank">{i + 1}</span>
+                  <span className="blind-rank">{rank}</span>
                   <span className="score-badge small" style={{ background: safetyColor(g.score / 100) }}>{Math.round(g.score)}</span>
                   <span className="blind-text">
                     <span className="blind-name">{g.label}</span>
                     <span className="muted">
                       위험 노출량 {Math.round(g.exposure)} · 길이 {fmtM(g.length)} · 최대 통과 {g.usageMax}회
                     </span>
+                    <span className="blind-lack">{lackText(g)}</span>
                     <span className="muted">
                       {HIGHWAY_LABELS[g.highway] ?? '길'}{g.count > 1 ? ` 등 구간 ${g.count}개` : ''}
                       {g.near ? ` · ${g.near.label}에서 ${fmtM(g.near.d)}` : ''}
@@ -132,11 +162,60 @@ export default function Blindspots() {
               </li>
             )
           })}
-        </ol>
-        {shown < groups.length && (
-          <button className="chip blind-more" onClick={() => setShown((n) => n + PAGE)}>더 보기 ({groups.length - shown}곳 남음)</button>
+        </ol>}
+        {!selected && shown < filtered.length && (
+          <button className="chip blind-more" onClick={() => setShown((n) => n + PAGE)}>더 보기 ({filtered.length - shown}곳 남음)</button>
         )}
       </section>
     </div>
+  )
+}
+
+const idx = (v) => (v === null ? '정보 없음' : Math.round(v * 100))
+
+// S8 구간 상세 · 보강 제안: 분석 범위 일반 도로 평균과 비교, 부족한 시설 종류만 제안 (개수는 근거가 없어 안 씀)
+function BlindDetail({ g, rank, data, stats, onBack }) {
+  const rows = [['조명', 'lightN', 'light'], ['CCTV', 'cctvN', 'cctv']]
+  const unknown = g.lacks.light === null || g.lacks.cctv === null
+  const proposals = [g.lacks.light && '보안등 보강 검토', g.lacks.cctv && 'CCTV 보강 검토'].filter(Boolean)
+  return (
+    <section className="blind-detail" aria-label="구간 상세">
+      <header className="detail-head">
+        <button className="back" onClick={onBack} aria-label="목록으로">←</button>
+        <p className="dialog-title">구간 상세</p>
+      </header>
+      <div className="score-row">
+        <span className="score-badge" style={{ background: safetyColor(g.score / 100) }}>{Math.round(g.score)}</span>
+        <div>
+          <p className="score-title">{g.label}</p>
+          <p className="muted">사각지대 {rank}위 · {stats(g)}</p>
+        </div>
+      </div>
+
+      <p className="sheet-sub">분석 범위 평균과 비교</p>
+      <table className="compare">
+        <thead><tr><th /><th>이 길</th><th>일반 도로 평균</th></tr></thead>
+        <tbody>
+          {rows.map(([label, key, k]) => (
+            <tr key={k} className={g.lacks[k] ? 'lack' : ''}>
+              <th>{label} 지수</th>
+              <td>{idx(g[key])}</td>
+              <td>{idx(data.baseline[k])}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="muted">
+        지수 = 점수 계산에 쓴 정규화 값(0~1) × 100, 길이 가중 평균. 일반 도로 = 공공데이터가 있는 구간 중 큰길·큰길 옆 인도(가로등 미반영)를 뺀 {data.baseline.segments.toLocaleString()}구간
+      </p>
+
+      <div className="proposal">
+        <p className="sheet-sub">보강 제안</p>
+        {unknown ? <p>정보 없음</p>
+          : proposals.length ? proposals.map((t) => <p key={t} className="proposal-item">{t}</p>)
+          : <p className="muted">조명·CCTV 모두 일반 도로 평균 이상이에요</p>}
+        <p className="muted">부족 기준: 일반 도로 평균보다 낮음. 몇 개를 더 둘지는 현장 조사로 정해야 해요</p>
+      </div>
+    </section>
   )
 }
