@@ -3,6 +3,14 @@ import { compareRoutes } from '../lib/route.js'
 import { NAV_OPTIONS, distanceM, lineLengthM, offsetFromRoute, pointAlongM, progressOn, routeLine } from '../lib/nav.js'
 import { formatPhone, loadGuardianPhone, mapLink, smsHref } from '../lib/guardian.js'
 import { GuardianForm } from './Sos.jsx'
+import { loadFacilities } from '../data.js'
+import { countNear, makeFacilityIndex } from '../lib/facilityNear.js'
+import { isNoDataArea } from '../lib/areas.js'
+import { roadLabel } from '../lib/roads.js'
+
+// 내 위치 표시 + 옆에 마스코트 자리(작은 원) + 말풍선
+const meContent = (bubble) => `<div class="me-wrap"><div class="me-dot"></div><div class="mascot mini">마스<br>코트</div>${
+  bubble ? `<div class="bubble">${bubble}</div>` : ''}</div>`
 
 const SAFE_COLOR = '#6EC6FF'
 const DEMO_TICK_MS = 200
@@ -35,6 +43,35 @@ export default function Navigation({ maps, map, graph, route, dest, mode, onExit
   const [phoneForm, setPhoneForm] = useState(false)
 
   const prog = useMemo(() => (pos ? progressOn(line, pos.latlng, totalM) : null), [pos, line, totalM])
+
+  // 지금 구간: 경로 위 진행 거리로 경로의 몇 번째 구간인지 찾음
+  const [facIndex, setFacIndex] = useState(null)
+  useEffect(() => {
+    loadFacilities().then((f) => setFacIndex(makeFacilityIndex(f, ['cctv', 'bell']))).catch(() => setFacIndex(null))
+  }, [])
+  const segInfo = useMemo(() => {
+    const cum = [0]
+    for (const f of current.path) cum.push(cum.at(-1) + f.properties.length)
+    return { cum, near: new Map() }   // near: 구간 번호 → 시설 수 (필요할 때 세고 저장)
+  }, [current])
+  const segIdx = useMemo(() => {
+    if (!prog || !current.path.length) return null
+    const { cum } = segInfo
+    const m = (prog.alongM / (totalM || 1)) * cum.at(-1)   // turf 길이와 구간 length 합이 조금 달라서 비율로 맞춤
+    const i = cum.findIndex((c) => c >= m) - 1
+    return Math.min(Math.max(i, 0), current.path.length - 1)
+  }, [prog, segInfo, current, totalM])
+  const seg = useMemo(() => {
+    if (segIdx === null) return null
+    const f = current.path[segIdx]
+    const p = f.properties
+    if (facIndex && !segInfo.near.has(segIdx)) segInfo.near.set(segIdx, countNear(facIndex, [f]))
+    return {
+      label: p.name ?? roadLabel(p),
+      score: isNoDataArea(p) ? null : p.safety * 100,
+      near: segInfo.near.get(segIdx) ?? null,
+    }
+  }, [segIdx, current, segInfo, facIndex])
 
   // 데모: 새 경로가 생기면 그 시작점부터 다시 걸음
   useEffect(() => { demoAlong.current = 0 }, [line])
@@ -136,7 +173,7 @@ export default function Navigation({ maps, map, graph, route, dest, mode, onExit
       position: new maps.LatLng(...route.coords[0]),
       clickable: false,
       zIndex: 200,
-      icon: { content: '<div class="me-dot"></div>', anchor: new maps.Point(11, 11) },
+      icon: { content: meContent(null), anchor: new maps.Point(11, 11) },
     })
     const l = maps.Event.addListener(map, 'dragstart', () => setFollow(false))
     return () => { maps.Event.removeListener(l); meRef.current?.setMap(null) }
@@ -148,6 +185,17 @@ export default function Navigation({ maps, map, graph, route, dest, mode, onExit
     meRef.current?.setPosition(ll)
     if (follow) map.setCenter(ll)
   }, [maps, map, pos, follow])
+
+  // 말풍선: 지금 구간 50m 안에 실제로 있는 CCTV·비상벨만 보고 정함
+  const bubble = !seg?.near ? null
+    : seg.near.cctv && seg.near.bell ? '여긴 CCTV·비상벨이 있어요'
+    : seg.near.cctv ? '여긴 CCTV가 있어요'
+    : seg.near.bell ? '여긴 비상벨이 있어요'
+    : null
+  useEffect(() => {
+    if (!maps || !meRef.current) return
+    meRef.current.setIcon({ content: meContent(status === 'nav' ? bubble : null), anchor: new maps.Point(11, 11) })
+  }, [maps, map, route, bubble, status])
 
   const jumpOff = () => setPos({ latlng: offsetFromRoute(line, demoAlong.current, 45), accuracy: 0 })
   const remainingM = prog ? prog.remainingM : totalM
@@ -184,6 +232,12 @@ export default function Navigation({ maps, map, graph, route, dest, mode, onExit
           </div>
           {!pos && mode === 'gps' && !gpsError && <p className="muted">위치를 찾는 중이에요…</p>}
           {prog && prog.offM > 10 && <p className="muted">경로에서 {Math.round(prog.offM)}m 떨어져 있어요</p>}
+          {seg && (
+            <p className="nav-seg">
+              지금 구간: {seg.label} · {seg.score === null ? '공공데이터 미포함' : `안전점수 ${Math.round(seg.score)}점`}
+              {seg.near ? ` · CCTV ${seg.near.cctv} · 비상벨 ${seg.near.bell}` : ''}
+            </p>
+          )}
           {mode === 'demo' && (
             <div className="od-actions" role="group" aria-label="데모 조작">
               <button className="chip on" onClick={() => setPaused((p) => !p)}>{paused ? '다시 걷기' : '멈추기'}</button>

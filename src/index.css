@@ -497,3 +497,33 @@ p { margin: 0; }
 .arrived-sms .sos-sub { color: var(--bg); opacity: 0.75; }
 .arrived-wide { justify-content: center; padding: 12px; font-size: 14px; }
 .arrived-home { flex: none; padding: 12px; background: var(--surface-2); color: var(--text); }
+
+/* S9 실시간 안내: 내 위치 옆 마스코트 자리 + 말풍선, 지금 구간 */
+.me-wrap { position: relative; width: 22px; height: 22px; }
+.mascot.mini {
+  position: absolute;
+  left: 30px; top: -10px;
+  width: 40px; height: 40px;
+  font: 500 9px/1.2 'Noto Sans KR', sans-serif;
+  background: rgba(36, 48, 85, 0.92);
+}
+.bubble {
+  position: absolute;
+  left: 4px; bottom: 34px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: var(--bg);
+  font: 700 12px 'Noto Sans KR', sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.bubble::after {
+  content: '';
+  position: absolute;
+  left: 14px; bottom: -6px;
+  border: 6px solid transparent;
+  border-bottom: 0;
+  border-top-color: #FFFFFF;
+}
+.nav-seg { margin-top: 6px; font-size: 13px; line-height: 1.5; }
