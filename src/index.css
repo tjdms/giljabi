@@ -426,3 +426,37 @@ p { margin: 0; }
 .capture-card { padding: 16px; }
 .capture-card .dialog-title { margin: 4px 0; font-size: 20px; }
 .app.capture .tabbar, .app.capture .sos-fab { display: none; }
+
+/* S6 안심 경로 상세 (경로 비교 위에 덮는 화면) */
+.detail-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 800;   /* SOS 버튼(900) 아래 */
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px 0;
+  background: var(--bg);
+}
+.detail-head { display: flex; align-items: center; gap: 8px; padding-right: 64px; }
+.back { width: 36px; height: 36px; border: 0; border-radius: 10px; background: var(--surface); font-size: 18px; flex: none; }
+.route-more { margin-left: auto; font-size: 11px; color: var(--accent); }
+.stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; border-radius: 12px; background: var(--surface); }
+.stat-row > div { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.stat-row b { font-size: 18px; }
+.stat-row span { font-size: 12px; color: var(--muted); }
+.section-list { list-style: none; margin: 0; padding: 0 0 8px; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.section-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; background: var(--surface); }
+.section-item.nodata { background: transparent; border: 1px dashed #7A8194; }
+.section-no { width: 18px; flex: none; color: var(--muted); font-size: 12px; text-align: right; }
+.section-text { display: flex; flex-direction: column; font-size: 14px; min-width: 0; }
+.section-text .muted { margin: 0; }
+.section-name { font-weight: 500; }
+.section-item.nodata .section-name { color: var(--muted); }
+.detail-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 0 calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--surface-2);
+}

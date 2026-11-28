@@ -7,6 +7,7 @@ import { createSegmentLayer } from '../lib/segmentLayer.js'
 import { listenMapTap, useNaverMap } from '../lib/useNaverMap.js'
 import { fitBoundsAll } from '../lib/naver.js'
 import Navigation from './Navigation.jsx'
+import RouteDetail from './RouteDetail.jsx'
 
 const CENTER = [35.1375, 129.0995]
 const SAFE_COLOR = '#6EC6FF'
@@ -38,6 +39,8 @@ export default function RouteCompare() {
     return v === 'gps' || v === 'demo' ? v : null
   })
   const [locating, setLocating] = useState(false)
+  // S6 안심 경로 상세. ?detail=1 로 바로 열기 (캡처용)
+  const [detail, setDetail] = useState(() => new URLSearchParams(window.location.search).get('detail') === '1')
 
   useEffect(() => {
     loadEdges().then(setEdges).catch((err) => setError(err.message))
@@ -192,10 +195,10 @@ export default function RouteCompare() {
                 key={id}
                 className={`route-card ${focus === id ? 'on' : ''}`}
                 style={{ '--c': color }}
-                onClick={() => setFocus(id)}
+                onClick={() => { setFocus(id); if (id === 'safe') setDetail(true) }}
                 aria-pressed={focus === id}
               >
-                <span className="route-name"><span className={`swatch ${id}`} />{label}</span>
+                <span className="route-name"><span className={`swatch ${id}`} />{label}{id === 'safe' && <span className="route-more">자세히 ›</span>}</span>
                 <span className="route-big">{fmtM(r.length)}</span>
                 <span className="muted">도보 약 {Math.max(1, Math.round(r.minutes))}분</span>
                 <span className="route-score">평균 점수 <b>{r.score === null ? '정보 없음' : Math.round(r.score)}</b></span>
@@ -215,6 +218,15 @@ export default function RouteCompare() {
             <button className="chip" onClick={() => setNav('demo')}>데모로 보기</button>
           </div>
         </section>
+      )}
+
+      {detail && result?.safe && !nav && (
+        <RouteDetail
+          route={result.safe}
+          onBack={() => setDetail(false)}
+          onShowShort={() => { setFocus('short'); setDetail(false) }}
+          onStart={(mode) => { setDetail(false); setNav(mode) }}
+        />
       )}
 
       {/* 안내 화면은 같은 지도 위에 UI만 겹쳐 띄움 (끝내면 비교 화면 그대로) */}
