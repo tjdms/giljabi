@@ -1,18 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { loadFacilities } from '../data.js'
 import { distanceM } from '../lib/nav.js'
-import { formatPhone, isSetupDone, loadGuardianPhone, markSetupDone, normalizePhone, saveGuardianPhone } from '../lib/guardian.js'
+import { formatPhone, isSetupDone, loadGuardianPhone, mapLink, markSetupDone, normalizePhone, saveGuardianPhone, smsHref } from '../lib/guardian.js'
 
 const NEAREST_N = 3
 const fmtM = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1)}km` : `${Math.round(m)}m`)
 
-// 지도 링크: 받는 쪽 폰에 어떤 지도 앱이 있든 열리도록 구글 지도 검색 주소 사용
-const mapLink = ([lat, lng]) => `https://www.google.com/maps/search/?api=1&query=${lat.toFixed(6)},${lng.toFixed(6)}`
-
-// sms: 본문 붙이기 — "?&body=" 형식이 iOS·Android 둘 다 열림
-const smsHref = (phone, body) => `sms:${phone}?&body=${encodeURIComponent(body)}`
-
-function GuardianForm({ initial, onSaved, onLater, laterLabel = '나중에' }) {
+export function GuardianForm({ initial, onSaved, onLater, laterLabel = '나중에' }) {
   const [value, setValue] = useState(initial ? formatPhone(initial) : '')
   const [error, setError] = useState(null)
   const save = (e) => {

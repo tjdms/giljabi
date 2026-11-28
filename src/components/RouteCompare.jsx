@@ -24,7 +24,7 @@ function paramPoint(name) {
 const fmtM = (m) => (m >= 1000 ? `${(m / 1000).toFixed(2)}km` : `${Math.round(m)}m`)
 const samePoint = (a, b) => a && b && a[0] === b[0] && a[1] === b[1]
 
-export default function RouteCompare() {
+export default function RouteCompare({ onHome }) {
   const elRef = useRef(null)
   const { maps, map, error: mapError } = useNaverMap(elRef, { center: CENTER })
   const [edges, setEdges] = useState(null)
@@ -232,7 +232,7 @@ export default function RouteCompare() {
       {/* 안내 화면은 같은 지도 위에 UI만 겹쳐 띄움 (끝내면 비교 화면 그대로) */}
       {nav && result?.safe && maps && map && (
         <div className="nav-layer">
-          <Navigation maps={maps} map={map} graph={graph} route={result.safe} dest={end} mode={nav} onExit={() => setNav(null)} />
+          <Navigation maps={maps} map={map} graph={graph} route={result.safe} dest={end} mode={nav} onExit={() => setNav(null)} onHome={onHome} />
         </div>
       )}
     </div>

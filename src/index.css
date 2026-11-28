@@ -460,3 +460,40 @@ p { margin: 0; }
   padding: 10px 0 calc(12px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--surface-2);
 }
+
+/* 마스코트 자리 (이미지 확정 전, 원 모양 자리만) */
+.mascot {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px dashed var(--muted);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+  flex: none;
+}
+.mascot.big { width: 104px; height: 104px; }
+
+/* S10 도착 */
+.arrived-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;   /* 가운데 두면 통계가 SOS 버튼(높이 42%)에 가려짐 */
+  gap: 12px;
+  padding: 32px 20px 24px;
+  background: var(--bg);
+  text-align: center;
+  overflow-y: auto;
+}
+.arrived-screen .stat-row { width: 100%; }
+.arrived-actions { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.arrived-actions .guardian-form { text-align: left; padding: 12px; border-radius: 12px; background: var(--surface); }
+.arrived-sms { display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; padding: 12px; }
+.arrived-sms .sos-sub { color: var(--bg); opacity: 0.75; }
+.arrived-wide { justify-content: center; padding: 12px; font-size: 14px; }
+.arrived-home { flex: none; padding: 12px; background: var(--surface-2); color: var(--text); }
