@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { loadFacilities } from '../data.js'
+import { useDraggableFab } from '../lib/useDraggableFab.js'
 import { distanceM } from '../lib/nav.js'
 import { formatPhone, loadGuardianPhone, mapLink, normalizePhone, saveGuardianPhone, smsHref } from '../lib/guardian.js'
 
@@ -44,6 +45,9 @@ export default function Sos() {
   const [loc, setLoc] = useState(null)           // { latlng, accuracy }
   const [locError, setLocError] = useState(null)
   const [facilities, setFacilities] = useState(null)
+  // 버튼을 끌어서 옮기기 (자리는 이 기기에 저장)
+  const fabRef = useRef(null)
+  const fab = useDraggableFab(fabRef, 'giljabi.sosPos')
 
   // SOS 화면을 열면 현재 위치를 한 번 받음
   useEffect(() => {
@@ -75,7 +79,16 @@ export default function Sos() {
 
   return (
     <>
-      <button className="sos-fab" onClick={() => setStage('confirm')} aria-label="SOS 긴급 도움">SOS</button>
+      <button
+        ref={fabRef}
+        className={`sos-fab ${fab.className}`}
+        style={fab.style}
+        {...fab.handlers}
+        onClick={() => setStage('confirm')}
+        aria-label="SOS 긴급 도움 (끌어서 옮길 수 있어요)"
+      >
+        SOS
+      </button>
 
       {stage === 'confirm' && (
         <div className="dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="sos-confirm-title">

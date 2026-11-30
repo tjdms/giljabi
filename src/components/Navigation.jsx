@@ -7,18 +7,18 @@ import { loadFacilities } from '../data.js'
 import { countNear, makeFacilityIndex } from '../lib/facilityNear.js'
 import { isNoDataArea } from '../lib/areas.js'
 import { roadLabel } from '../lib/roads.js'
-
-// 내 위치 점 + 바로 옆에 같이 걷는 길동이(피그마 13:9 "걷기" 포즈) + 머리 위 말풍선
-// 같은 마커 안에 넣어서 위치가 움직이면 같이 따라감. walking이면 위아래로 살짝 흔들림
-// facing: 'right'(동쪽) 그림 그대로 점 오른쪽, 'left'(서쪽) 그림만 좌우 반전하고 점 왼쪽 (말풍선 글자는 반전 안 함)
-const WALK_IMG = `${import.meta.env.BASE_URL}img/mascot-walk.png`
-const meContent = (bubble, walking, facing) => `<div class="me-wrap"><div class="me-dot"></div><div class="me-buddy ${facing}${walking ? ' walking' : ''}">${
-  bubble ? `<div class="bubble">${bubble}</div>` : ''}<div class="me-face"><img class="me-mascot" src="${WALK_IMG}" alt="" /></div></div></div>`
+import { createBuddy, updateBuddy } from '../lib/buddy.js'
 
 // 가는 방향: 지금 위치에서 경로를 LOOK_M 앞까지 봤을 때 동서로 TURN_M 넘게 움직이면 그쪽을 봄
-// 남북으로만 갈 때는 바꾸지 않아서 좌우가 깜빡이지 않음
+// 남북으로만 갈 때는 바꾸지 않아서 좌우가 깜빡이지 않음. 자리는 그대로(점 오른쪽), 그림만 좌우 반전
 const LOOK_M = 20
 const TURN_M = 5
+
+// 포즈 바꾸는 기준
+const INTRO_MS = 3000        // 안내 시작 처음: 길동이 안내하기
+const SEARCH_SHOW_MS = 2500  // 경로 이탈·다시 찾은 뒤 길 찾기·주의 포즈를 보여 주는 시간
+const CHEER_M = 50           // 남은 거리 이하: 반디 응원
+const RUN_SPEED = 5          // 데모 이 배속 이상: 길동이 달리기
 
 const SAFE_COLOR = '#6EC6FF'
 const DEMO_TICK_MS = 200
@@ -49,6 +49,18 @@ export default function Navigation({ maps, map, graph, route, dest, mode, onExit
   const arrivedAt = useRef(null)
   const [phone, setPhone] = useState(() => loadGuardianPhone())
   const [phoneForm, setPhoneForm] = useState(false)
+  const [intro, setIntro] = useState(true)             // 안내 시작 처음 INTRO_MS
+  const [searchFlash, setSearchFlash] = useState(null) // 경로 이탈로 다시 찾은 시각
+
+  useEffect(() => {
+    const id = setTimeout(() => setIntro(false), INTRO_MS)
+    return () => clearTimeout(id)
+  }, [])
+  useEffect(() => {
+    if (!searchFlash) return
+    const id = setTimeout(() => setSearchFlash(null), SEARCH_SHOW_MS)
+    return () => clearTimeout(id)
+  }, [searchFlash])
 
   const prog = useMemo(() => (pos ? progressOn(line, pos.latlng, totalM) : null), [pos, line, totalM])
 
@@ -140,6 +152,7 @@ export default function Navigation({ maps, map, graph, route, dest, mode, onExit
     offCount.current = 0
     navigator.vibrate?.([200, 100, 200])
     const r = compareRoutes(graph, pos.latlng, dest)
+    setSearchFlash(Date.now())
     if (r.safe) {
       setCurrent(r.safe)
       setReroutes((n) => n + 1)
@@ -182,16 +195,18 @@ export default function Navigation({ maps, map, graph, route, dest, mode, onExit
 
   // 지도: 내 위치 표시 + 따라가기 (지도를 끌면 따라가기 멈춤)
   const meRef = useRef(null)
+  const buddyRef = useRef(null)
   useEffect(() => {
     if (!maps || !map) return
     map.setZoom(17)
     map.setCenter(new maps.LatLng(...route.coords[0]))
+    buddyRef.current = createBuddy()
     meRef.current = new maps.Marker({
       map,
       position: new maps.LatLng(...route.coords[0]),
       clickable: false,
       zIndex: 200,
-      icon: { content: meContent(null, false, 'right'), anchor: new maps.Point(11, 11) },
+      icon: { content: buddyRef.current, anchor: new maps.Point(11, 11) },
     })
     const l = maps.Event.addListener(map, 'dragstart', () => setFollow(false))
     return () => { maps.Event.removeListener(l); meRef.current?.setMap(null) }
@@ -210,14 +225,26 @@ export default function Navigation({ maps, map, graph, route, dest, mode, onExit
     : seg.near.cctv ? '여긴 CCTV가 있어요'
     : seg.near.bell ? '여긴 비상벨이 있어요'
     : null
+  const remainingM = prog ? prog.remainingM : totalM
+
+  // 상황별 포즈 (우선순위 위에서부터)
+  const walking = status === 'nav' && !(mode === 'demo' && paused)
+  const searching = Boolean(searchFlash) || Boolean(prog && prog.offM > NAV_OPTIONS.offRouteM)
+  const gilPose = searching ? 'search'
+    : intro ? 'guide'
+    : mode === 'demo' && speed >= RUN_SPEED && walking ? 'run'
+    : 'walk'
+  const bandiPose = searching ? 'alert'
+    : intro ? 'fly'
+    : prog && remainingM <= CHEER_M ? 'cheer'
+    : bubble ? 'guide'
+    : 'fly'
   useEffect(() => {
-    if (!maps || !meRef.current) return
-    const walking = status === 'nav' && !(mode === 'demo' && paused)
-    meRef.current.setIcon({ content: meContent(status === 'nav' ? bubble : null, walking, facing), anchor: new maps.Point(11, 11) })
-  }, [maps, map, route, bubble, status, mode, paused, facing])
+    if (!buddyRef.current) return
+    updateBuddy(buddyRef.current, { facing, walking, gil: gilPose, bandi: bandiPose, bubble: status === 'nav' ? bubble : null })
+  }, [maps, map, route, facing, walking, gilPose, bandiPose, bubble, status])
 
   const jumpOff = () => setPos({ latlng: offsetFromRoute(line, demoAlong.current, 45), accuracy: 0 })
-  const remainingM = prog ? prog.remainingM : totalM
   const doneRatio = totalM ? 1 - remainingM / totalM : 0
   const elapsedMin = Math.max(1, Math.round(((arrivedAt.current ?? Date.now()) - startedAt.current) / 60000))
   const arrivedMsg = `[바른길라잡이] 무사히 도착했어요.${pos ? ` 지금 위치: ${mapLink(pos.latlng)}` : ''}`

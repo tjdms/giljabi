@@ -351,7 +351,14 @@ p { margin: 0; }
   font-weight: 700;
   font-size: 15px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  touch-action: none;      /* 끄는 동안 페이지 스크롤·확대 안 됨 (src/lib/useDraggableFab.js) */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
+.sos-fab.dragging { cursor: grabbing; transform: scale(1.08); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55); }
+/* 도착 화면(S10)에서만: 직접 옮긴 적이 없으면 오른쪽 위(마스코트 옆 빈 곳)로 — 카드·버튼을 안 가리게 */
+.app:has(.arrived-screen) .sos-fab:not(.custom):not(.dragging) { top: 14px; right: 12px; left: auto; }
 .dialog-backdrop {
   position: absolute;
   inset: 0;
@@ -447,7 +454,7 @@ p { margin: 0; }
   text-align: center;
 }
 .blind-list { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 16px 24px; }
-.blind-head { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; padding-right: 64px; }   /* SOS 버튼 자리 */
+.blind-head { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
 .blind-head .brand { margin: 0; }
 .blind-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .blind-item {
@@ -483,7 +490,7 @@ p { margin: 0; }
   padding: 12px 16px 0;
   background: var(--bg);
 }
-.detail-head { display: flex; align-items: center; gap: 8px; padding-right: 64px; }
+.detail-head { display: flex; align-items: center; gap: 8px; }
 .back { width: 36px; height: 36px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); font-size: 18px; flex: none; }
 .route-more { margin-left: auto; font-size: 11px; color: var(--accent); }
 .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); }
@@ -524,7 +531,6 @@ p { margin: 0; }
 .arrived-gap-mid { flex: 118 1 16px; }
 .arrived-main { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .arrived-screen .stat-row { width: 100%; }
-.arrived-main .stat-row { width: auto; align-self: stretch; margin-right: 52px; }   /* 오른쪽 = SOS 버튼 자리 (SOS가 화면 높이 42%에 있어 통계 카드 높이와 겹침) */
 /* 마스코트: 화면 폭의 약 56%, 연한 원 배경 안에 */
 .arrive-mascot-circle {
   width: min(56vw, 240px, 30vh);
@@ -537,34 +543,68 @@ p { margin: 0; }
   overflow: hidden;
 }
 .arrive-mascot { width: 96%; height: auto; display: block; }
-.arrived-actions { width: auto; display: flex; flex-direction: column; gap: 8px; margin-right: 52px; }   /* 오른쪽 = SOS 버튼 자리 */
+/* 가운데 정렬: 마스코트·제목·점수 카드·버튼·링크 모두 같은 폭, 같은 좌우 여백 */
+.arrived-main, .arrived-actions { width: 100%; max-width: 400px; margin: 0 auto; }
+.arrived-actions { display: flex; flex-direction: column; gap: 8px; }
 .arrived-actions .guardian-form { text-align: left; padding: 12px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); }
 .arrived-sms { display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; padding: 12px; }
 .arrived-sms .sos-sub { color: var(--on-accent); opacity: 0.75; }
 .arrived-wide { justify-content: center; padding: 12px; font-size: 14px; }
 .arrived-home { flex: none; padding: 12px; background: var(--surface-2); color: var(--text); }
 
-/* S9 실시간 안내: 내 위치 옆 길동이 + 말풍선, 지금 구간 */
+/* S9 실시간 안내: 내 위치 점 + 길동이·반디 (src/lib/buddy.js), 말풍선, 지금 구간 */
 .me-wrap { position: relative; width: 22px; height: 22px; }
-/* 같이 걷는 길동이: 내 위치 점 바로 옆, 약 48px */
-.me-buddy { position: absolute; bottom: -8px; width: 48px; }
-.me-buddy.right { left: 24px; }                 /* 동쪽으로 갈 때: 점 오른쪽, 그림 그대로 */
-.me-buddy.left { right: 24px; }                 /* 서쪽으로 갈 때: 점 왼쪽 */
-.me-buddy.left .me-face { transform: scaleX(-1); }   /* 그림만 반전 (말풍선은 밖에 있어서 그대로) */
-.me-mascot { display: block; width: 48px; height: auto; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45)); }
-.me-buddy.walking .me-mascot { animation: buddy-walk 0.5s ease-in-out infinite alternate; }
-@keyframes buddy-walk {
+.me-buddy { position: absolute; left: 24px; bottom: -8px; width: 56px; height: 52px; }   /* 점 바로 오른쪽, 자리는 고정 */
+.me-face { position: absolute; inset: 0; }
+.me-buddy.flip .me-face { transform: scaleX(-1); }   /* 서쪽: 그림(길동이·반디)만 반전, 말풍선은 밖이라 그대로 */
+/* 포즈: 모두 겹쳐 두고 지금 포즈만 보이게 → 바뀔 때 0.2초 페이드 */
+.me-face .pose {
+  position: absolute;
+  left: 50%; bottom: 0;
+  width: auto;
+  transform: translateX(-50%);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+}
+.me-face .pose.on { opacity: 1; }
+.gil { position: absolute; inset: 0; }
+.gil .pose { height: 52px; }   /* 폭 약 48px */
+/* 반디: 길동이 뒤쪽 위, 길동이의 약 60% */
+.bandi { position: absolute; left: -22px; top: -24px; width: 40px; height: 32px; }
+.bandi .pose { height: 32px; }
+.bandi-glow {   /* 꼬리 쪽 은은한 노란 빛 */
+  position: absolute;
+  left: 2px; bottom: -2px;
+  width: 26px; height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 226, 110, 0.55) 0%, rgba(255, 214, 80, 0.18) 55%, rgba(255, 214, 80, 0) 75%);
+}
+.me-buddy.walking .gil { animation: gil-walk 0.5s ease-in-out infinite alternate; }   /* 걷는 흔들림 */
+.bandi { animation: bandi-float 1.7s ease-in-out infinite alternate; }                  /* 둥실 (박자 다르게) */
+.bandi-glow { animation: bandi-glow 1.7s ease-in-out infinite alternate; }
+@keyframes gil-walk {
   from { transform: translateY(0) rotate(-2deg); }
   to { transform: translateY(-3px) rotate(2deg); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .me-buddy.walking .me-mascot { animation: none; }
+@keyframes bandi-float {
+  from { transform: translateY(0); }
+  to { transform: translateY(-6px); }
 }
-/* 말풍선: 길동이 머리 위 가운데 */
+@keyframes bandi-glow {
+  from { opacity: 0.7; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .me-buddy.walking .gil, .bandi, .bandi-glow { animation: none; }
+  .me-face .pose { transition: none; }
+}
+/* 말풍선: 길동이 머리 위 가운데 (반디보다 위) */
 .bubble {
   position: absolute;
-  left: 50%; bottom: calc(100% + 6px);
+  left: 50%; bottom: calc(100% + 28px);
   transform: translateX(-50%);
+  z-index: 1;
   padding: 5px 10px;
   border-radius: var(--radius);
   background: #FFFFFF;
@@ -573,6 +613,7 @@ p { margin: 0; }
   white-space: nowrap;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
+.bubble[hidden] { display: none; }
 .bubble::after {
   content: '';
   position: absolute;
@@ -592,7 +633,6 @@ p { margin: 0; }
 
 /* S8 구간 상세 · 보강 제안 */
 .blind-detail { display: flex; flex-direction: column; gap: 8px; }
-.blind-detail .detail-head { padding-right: 64px; }
 .compare { width: 100%; border-collapse: collapse; font-size: 14px; }
 .compare th, .compare td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--line); }
 .compare th:first-child { text-align: left; font-weight: 500; }
@@ -624,9 +664,6 @@ p { margin: 0; }
 .intro-link { align-self: flex-start; }
 .intro-start { flex: none; padding: 14px; font-size: 16px; }
 
-/* S6·S8: 떠 있는 SOS 버튼(오른쪽 12px, 지름 56px)이 목록을 가리지 않게 오른쪽에 빈 칸 + 아래 여백 */
-.section-list { padding-right: 60px; padding-bottom: 24px; }
-.blind-detail { padding-right: 60px; padding-bottom: 24px; }
 
 /* S2 홈: 로고 + 검색창 (피그마 53:12, 10:24) */
 .brand-logo { margin: 0 0 10px; display: flex; justify-content: center; }
