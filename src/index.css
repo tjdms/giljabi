@@ -506,19 +506,6 @@ p { margin: 0; }
   border-top: 1px solid var(--line);
 }
 
-/* 마스코트 자리 (S9 내 위치 옆 작은 원 — 이미지 없음) */
-.mascot {
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  border: 2px dashed var(--muted);
-  background: var(--surface);
-  color: var(--muted);
-  font-size: 13px;
-  text-align: center;
-  flex: none;
-}
-
 /* S10 도착 */
 .arrived-screen {
   position: absolute;
@@ -543,20 +530,26 @@ p { margin: 0; }
 .arrived-wide { justify-content: center; padding: 12px; font-size: 14px; }
 .arrived-home { flex: none; padding: 12px; background: var(--surface-2); color: var(--text); }
 
-/* S9 실시간 안내: 내 위치 옆 마스코트 자리 + 말풍선, 지금 구간 */
+/* S9 실시간 안내: 내 위치 옆 길동이 + 말풍선, 지금 구간 */
 .me-wrap { position: relative; width: 22px; height: 22px; }
-.mascot.mini {
-  position: absolute;
-  left: 30px; top: -10px;
-  width: 40px; height: 40px;
-  font: 500 9px/1.2 'Noto Sans KR', sans-serif;
-  background: rgba(36, 48, 85, 0.92);
+/* 같이 걷는 길동이: 내 위치 점 바로 옆, 약 48px */
+.me-buddy { position: absolute; left: 24px; bottom: -8px; width: 48px; }
+.me-mascot { display: block; width: 48px; height: auto; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45)); }
+.me-buddy.walking .me-mascot { animation: buddy-walk 0.5s ease-in-out infinite alternate; }
+@keyframes buddy-walk {
+  from { transform: translateY(0) rotate(-2deg); }
+  to { transform: translateY(-3px) rotate(2deg); }
 }
+@media (prefers-reduced-motion: reduce) {
+  .me-buddy.walking .me-mascot { animation: none; }
+}
+/* 말풍선: 길동이 머리 위 가운데 */
 .bubble {
   position: absolute;
-  left: 4px; bottom: 34px;
+  left: 50%; bottom: calc(100% + 6px);
+  transform: translateX(-50%);
   padding: 5px 10px;
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: #FFFFFF;
   color: var(--bg);
   font: 700 12px 'Noto Sans KR', sans-serif;
@@ -566,7 +559,8 @@ p { margin: 0; }
 .bubble::after {
   content: '';
   position: absolute;
-  left: 14px; bottom: -6px;
+  left: 50%; bottom: -6px;
+  margin-left: -6px;
   border: 6px solid transparent;
   border-bottom: 0;
   border-top-color: #FFFFFF;

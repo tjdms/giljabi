@@ -8,9 +8,11 @@ import { countNear, makeFacilityIndex } from '../lib/facilityNear.js'
 import { isNoDataArea } from '../lib/areas.js'
 import { roadLabel } from '../lib/roads.js'
 
-// 내 위치 표시 + 옆에 마스코트 자리(작은 원) + 말풍선
-const meContent = (bubble) => `<div class="me-wrap"><div class="me-dot"></div><div class="mascot mini">마스<br>코트</div>${
-  bubble ? `<div class="bubble">${bubble}</div>` : ''}</div>`
+// 내 위치 점 + 바로 옆에 같이 걷는 길동이(피그마 13:9 "걷기" 포즈) + 머리 위 말풍선
+// 같은 마커 안에 넣어서 위치가 움직이면 같이 따라감. walking이면 위아래로 살짝 흔들림
+const WALK_IMG = `${import.meta.env.BASE_URL}img/mascot-walk.png`
+const meContent = (bubble, walking) => `<div class="me-wrap"><div class="me-dot"></div><div class="me-buddy${walking ? ' walking' : ''}">${
+  bubble ? `<div class="bubble">${bubble}</div>` : ''}<img class="me-mascot" src="${WALK_IMG}" alt="" /></div></div>`
 
 const SAFE_COLOR = '#6EC6FF'
 const DEMO_TICK_MS = 200
@@ -173,7 +175,7 @@ export default function Navigation({ maps, map, graph, route, dest, mode, onExit
       position: new maps.LatLng(...route.coords[0]),
       clickable: false,
       zIndex: 200,
-      icon: { content: meContent(null), anchor: new maps.Point(11, 11) },
+      icon: { content: meContent(null, false), anchor: new maps.Point(11, 11) },
     })
     const l = maps.Event.addListener(map, 'dragstart', () => setFollow(false))
     return () => { maps.Event.removeListener(l); meRef.current?.setMap(null) }
@@ -194,8 +196,9 @@ export default function Navigation({ maps, map, graph, route, dest, mode, onExit
     : null
   useEffect(() => {
     if (!maps || !meRef.current) return
-    meRef.current.setIcon({ content: meContent(status === 'nav' ? bubble : null), anchor: new maps.Point(11, 11) })
-  }, [maps, map, route, bubble, status])
+    const walking = status === 'nav' && !(mode === 'demo' && paused)
+    meRef.current.setIcon({ content: meContent(status === 'nav' ? bubble : null, walking), anchor: new maps.Point(11, 11) })
+  }, [maps, map, route, bubble, status, mode, paused])
 
   const jumpOff = () => setPos({ latlng: offsetFromRoute(line, demoAlong.current, 45), accuracy: 0 })
   const remainingM = prog ? prog.remainingM : totalM
