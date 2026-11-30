@@ -24,7 +24,7 @@ export default function App() {
   return (
     <div className={`app ${CAPTURE ? 'capture' : ''}`}>
       <main className="screen">
-        {tab === 'map' && <SafetyMap />}
+        {tab === 'map' && <SafetyMap onSearch={() => setTab('route')} />}
         {tab === 'route' && <RouteCompare onHome={() => setTab('map')} />}
         {tab === 'blind' && <Blindspots />}
       </main>

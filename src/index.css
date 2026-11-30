@@ -94,7 +94,7 @@ p { margin: 0; }
   top: 0; left: 0; right: 0;
   z-index: 500;
   padding: 12px 16px 8px;
-  background: linear-gradient(var(--bg) 60%, transparent);
+  background: linear-gradient(var(--bg) 75%, transparent);
   pointer-events: none;
 }
 .map-top > * { pointer-events: auto; }
@@ -597,3 +597,22 @@ p { margin: 0; }
 /* S6·S8: 떠 있는 SOS 버튼(오른쪽 12px, 지름 56px)이 목록을 가리지 않게 오른쪽에 빈 칸 + 아래 여백 */
 .section-list { padding-right: 60px; padding-bottom: 24px; }
 .blind-detail { padding-right: 60px; padding-bottom: 24px; }
+
+/* S2 홈: 로고 + 검색창 (피그마 53:12, 10:24) */
+.brand-logo { margin: 0 0 10px; display: flex; justify-content: center; }
+.brand-logo img { height: 40px; width: auto; display: block; }
+.search-box {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 14px;
+  text-align: left;
+}
+.search-box span { font-size: 16px; color: var(--text); }

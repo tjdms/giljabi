@@ -21,7 +21,7 @@ function bbox(geojson) {
   return [x0, y0, x1, y1]
 }
 
-export default function SafetyMap() {
+export default function SafetyMap({ onSearch }) {
   const elRef = useRef(null)
   const markersRef = useRef({})
   const layerRef = useRef(null)
@@ -142,7 +142,13 @@ export default function SafetyMap() {
       </div>
 
       <header className="map-top">
-        <h1 className="brand">바른길라잡이</h1>
+        <h1 className="brand-logo">
+          <img src={`${import.meta.env.BASE_URL}img/logo.png`} alt="바른길라잡이" />
+        </h1>
+        {/* S2 검색창 자리: 누르면 경로 탭(출발·도착 고르기)으로. 장소 검색 기능은 아직 없음 */}
+        <button className="search-box" onClick={onSearch}>
+          <span aria-hidden>⌕</span> 어디로 가세요? 내 귀갓길 찾기
+        </button>
         <div className="chips" role="group" aria-label="시설 레이어">
           {Object.entries(FACILITY_TYPES).map(([type, t]) => (
             <button
