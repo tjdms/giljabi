@@ -506,24 +506,38 @@ p { margin: 0; }
   border-top: 1px solid var(--line);
 }
 
-/* S10 도착 */
+/* S10 도착: 피그마 S10(10:233) 비율 — 화면 600 기준 위 여백 85 · 내용 · 가운데 여백 118 · 버튼(하단 탭 바로 위)
+   위·가운데 여백을 flex 비율로 나눠서 화면 높이가 달라도 같은 비율 */
 .arrived-screen {
   position: absolute;
   inset: 0;
   z-index: 600;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;   /* 가운데 두면 통계가 SOS 버튼(높이 42%)에 가려짐 */
-  gap: 12px;
-  padding: 32px 20px 24px;
+  align-items: stretch;
+  padding: 0 20px 14px;
   background: var(--bg);
   text-align: center;
   overflow-y: auto;
 }
+.arrived-gap-top { flex: 85 1 12px; }
+.arrived-gap-mid { flex: 118 1 16px; }
+.arrived-main { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .arrived-screen .stat-row { width: 100%; }
-.arrive-mascot { width: 160px; height: auto; flex: none; }   /* 피그마 S10 10:235, 3배 PNG */
-.arrived-actions { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.arrived-main .stat-row { width: auto; align-self: stretch; margin-right: 52px; }   /* 오른쪽 = SOS 버튼 자리 (SOS가 화면 높이 42%에 있어 통계 카드 높이와 겹침) */
+/* 마스코트: 화면 폭의 약 56%, 연한 원 배경 안에 */
+.arrive-mascot-circle {
+  width: min(56vw, 240px, 30vh);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, #F5F7FF 0%, #E6ECF9 58%, #C9D6F2 100%);
+  box-shadow: 0 0 0 4px rgba(185, 205, 245, 0.18);
+  overflow: hidden;
+}
+.arrive-mascot { width: 96%; height: auto; display: block; }
+.arrived-actions { width: auto; display: flex; flex-direction: column; gap: 8px; margin-right: 52px; }   /* 오른쪽 = SOS 버튼 자리 */
 .arrived-actions .guardian-form { text-align: left; padding: 12px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); }
 .arrived-sms { display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; padding: 12px; }
 .arrived-sms .sos-sub { color: var(--on-accent); opacity: 0.75; }
@@ -533,7 +547,10 @@ p { margin: 0; }
 /* S9 실시간 안내: 내 위치 옆 길동이 + 말풍선, 지금 구간 */
 .me-wrap { position: relative; width: 22px; height: 22px; }
 /* 같이 걷는 길동이: 내 위치 점 바로 옆, 약 48px */
-.me-buddy { position: absolute; left: 24px; bottom: -8px; width: 48px; }
+.me-buddy { position: absolute; bottom: -8px; width: 48px; }
+.me-buddy.right { left: 24px; }                 /* 동쪽으로 갈 때: 점 오른쪽, 그림 그대로 */
+.me-buddy.left { right: 24px; }                 /* 서쪽으로 갈 때: 점 왼쪽 */
+.me-buddy.left .me-face { transform: scaleX(-1); }   /* 그림만 반전 (말풍선은 밖에 있어서 그대로) */
 .me-mascot { display: block; width: 48px; height: auto; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45)); }
 .me-buddy.walking .me-mascot { animation: buddy-walk 0.5s ease-in-out infinite alternate; }
 @keyframes buddy-walk {

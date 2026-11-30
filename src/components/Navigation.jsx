@@ -10,9 +10,15 @@ import { roadLabel } from '../lib/roads.js'
 
 // 내 위치 점 + 바로 옆에 같이 걷는 길동이(피그마 13:9 "걷기" 포즈) + 머리 위 말풍선
 // 같은 마커 안에 넣어서 위치가 움직이면 같이 따라감. walking이면 위아래로 살짝 흔들림
+// facing: 'right'(동쪽) 그림 그대로 점 오른쪽, 'left'(서쪽) 그림만 좌우 반전하고 점 왼쪽 (말풍선 글자는 반전 안 함)
 const WALK_IMG = `${import.meta.env.BASE_URL}img/mascot-walk.png`
-const meContent = (bubble, walking) => `<div class="me-wrap"><div class="me-dot"></div><div class="me-buddy${walking ? ' walking' : ''}">${
-  bubble ? `<div class="bubble">${bubble}</div>` : ''}<img class="me-mascot" src="${WALK_IMG}" alt="" /></div></div>`
+const meContent = (bubble, walking, facing) => `<div class="me-wrap"><div class="me-dot"></div><div class="me-buddy ${facing}${walking ? ' walking' : ''}">${
+  bubble ? `<div class="bubble">${bubble}</div>` : ''}<div class="me-face"><img class="me-mascot" src="${WALK_IMG}" alt="" /></div></div></div>`
+
+// 가는 방향: 지금 위치에서 경로를 LOOK_M 앞까지 봤을 때 동서로 TURN_M 넘게 움직이면 그쪽을 봄
+// 남북으로만 갈 때는 바꾸지 않아서 좌우가 깜빡이지 않음
+const LOOK_M = 20
+const TURN_M = 5
 
 const SAFE_COLOR = '#6EC6FF'
 const DEMO_TICK_MS = 200
@@ -45,6 +51,16 @@ export default function Navigation({ maps, map, graph, route, dest, mode, onExit
   const [phoneForm, setPhoneForm] = useState(false)
 
   const prog = useMemo(() => (pos ? progressOn(line, pos.latlng, totalM) : null), [pos, line, totalM])
+
+  const [facing, setFacing] = useState('right')
+  useEffect(() => {
+    if (!prog) return
+    const here = prog.snapped
+    const ahead = pointAlongM(line, Math.min(totalM, prog.alongM + LOOK_M))
+    const eastM = (ahead[1] - here[1]) * 111320 * Math.cos((here[0] * Math.PI) / 180)
+    if (eastM > TURN_M) setFacing('right')
+    else if (eastM < -TURN_M) setFacing('left')
+  }, [prog, line, totalM])
 
   // 지금 구간: 경로 위 진행 거리로 경로의 몇 번째 구간인지 찾음
   const [facIndex, setFacIndex] = useState(null)
@@ -175,7 +191,7 @@ export default function Navigation({ maps, map, graph, route, dest, mode, onExit
       position: new maps.LatLng(...route.coords[0]),
       clickable: false,
       zIndex: 200,
-      icon: { content: meContent(null, false), anchor: new maps.Point(11, 11) },
+      icon: { content: meContent(null, false, 'right'), anchor: new maps.Point(11, 11) },
     })
     const l = maps.Event.addListener(map, 'dragstart', () => setFollow(false))
     return () => { maps.Event.removeListener(l); meRef.current?.setMap(null) }
@@ -197,8 +213,8 @@ export default function Navigation({ maps, map, graph, route, dest, mode, onExit
   useEffect(() => {
     if (!maps || !meRef.current) return
     const walking = status === 'nav' && !(mode === 'demo' && paused)
-    meRef.current.setIcon({ content: meContent(status === 'nav' ? bubble : null, walking), anchor: new maps.Point(11, 11) })
-  }, [maps, map, route, bubble, status, mode, paused])
+    meRef.current.setIcon({ content: meContent(status === 'nav' ? bubble : null, walking, facing), anchor: new maps.Point(11, 11) })
+  }, [maps, map, route, bubble, status, mode, paused, facing])
 
   const jumpOff = () => setPos({ latlng: offsetFromRoute(line, demoAlong.current, 45), accuracy: 0 })
   const remainingM = prog ? prog.remainingM : totalM
@@ -253,15 +269,22 @@ export default function Navigation({ maps, map, graph, route, dest, mode, onExit
         </section>
       ) : (
         <section className="arrived-screen" aria-label="도착">
-          <img className="arrive-mascot" src={`${import.meta.env.BASE_URL}img/mascot-arrive.png`} alt="안전하게 도착해 기뻐하는 길동이와 반디" />
-          <p className="nav-arrived-title">무사히 도착했어요!</p>
-          <div className="stat-row">
-            <div><b>{fmtM(walked.current.m)}</b><span>걸은 거리</span></div>
-            {/* 데모는 배속으로 움직여서 실제 걸린 시간이 아님 */}
-            <div><b>{mode === 'gps' ? `${elapsedMin}분` : '정보 없음'}</b><span>걸린 시간{mode === 'demo' ? ' (데모)' : ''}</span></div>
-            <div><b>{current.score === null ? '정보 없음' : `${Math.round(current.score)}점`}</b><span>평균 안전점수</span></div>
+          {/* 피그마 S10 비율: 위 여백(약 14%) · 마스코트·제목·통계 · 가운데 여백 · 버튼(하단 탭 바로 위) */}
+          <div className="arrived-gap-top" />
+          <div className="arrived-main">
+            <div className="arrive-mascot-circle">
+              <img className="arrive-mascot" src={`${import.meta.env.BASE_URL}img/mascot-arrive.png`} alt="안전하게 도착해 기뻐하는 길동이와 반디" />
+            </div>
+            <p className="nav-arrived-title">무사히 도착했어요!</p>
+            <div className="stat-row">
+              <div><b>{fmtM(walked.current.m)}</b><span>걸은 거리</span></div>
+              {/* 데모는 배속으로 움직여서 실제 걸린 시간이 아님 */}
+              <div><b>{mode === 'gps' ? `${elapsedMin}분` : '정보 없음'}</b><span>걸린 시간{mode === 'demo' ? ' (데모)' : ''}</span></div>
+              <div><b>{current.score === null ? '정보 없음' : `${Math.round(current.score)}점`}</b><span>평균 안전점수</span></div>
+            </div>
+            {reroutes > 0 && <p className="muted">경로 다시 찾기 {reroutes}번 · 점수는 마지막 안심 경로 기준</p>}
           </div>
-          {reroutes > 0 && <p className="muted">경로 다시 찾기 {reroutes}번 · 점수는 마지막 안심 경로 기준</p>}
+          <div className="arrived-gap-mid" />
 
           <div className="arrived-actions">
             {phone ? (
