@@ -148,7 +148,7 @@ export default function Blindspots() {
                   <span className="blind-rank">{rank}</span>
                   <span className="score-badge small" style={{ background: safetyColor(g.score / 100) }}>{Math.round(g.score)}</span>
                   <span className="blind-text">
-                    <span className="blind-name">{g.label}</span>
+                    <span className="blind-name">{g.label}{rank === 1 && <span className="badge badge-danger">가장 위험</span>}</span>
                     <span className="muted">
                       위험 노출량 {Math.round(g.exposure)} · 길이 {fmtM(g.length)} · 최대 통과 {g.usageMax}회
                     </span>

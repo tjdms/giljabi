@@ -135,10 +135,11 @@ export default function RouteCompare({ onHome }) {
 
   const same = result?.short && Math.abs(result.safe.length - result.short.length) < 1
   const extra = result?.short ? result.safe.length - result.short.length : 0
+  const extraMin = result?.short ? Math.round(result.safe.minutes - result.short.minutes) : 0
   const bothScored = result?.short && result.safe.score !== null && result.short.score !== null
   const scoreDiff = bothScored ? Math.round(result.safe.score - result.short.score) : null
   const routes = result?.short ? [
-    { id: 'safe', label: '안심 경로', color: SAFE_COLOR, r: result.safe },
+    { id: 'safe', label: '안심 경로 (추천)', color: SAFE_COLOR, r: result.safe },
     { id: 'short', label: '최단 경로', color: SHORT_COLOR, r: result.short },
   ] : []
   const shownError = mapError || error || result?.error
@@ -189,11 +190,23 @@ export default function RouteCompare({ onHome }) {
       {result?.short && !nav && (
         <section className="sheet route-sheet" aria-label="경로 비교">
           {offNetwork && <p className="warn">출발이나 도착이 분석 범위(대학가 반경 1.2km) 밖이라 가장 가까운 길에서 계산했어요</p>}
+          {/* 피그마 S5: 차이 줄을 카드 위에 ("○분 더 걷고, 안전점수 +○○점") */}
+          <div className="route-diff">
+            <span className="route-diff-icon" aria-hidden>{same ? '✓' : '↗'}</span>
+            <span>
+              {same ? '최단 경로가 가장 안심되는 길이에요' : (
+                <>
+                  <b>{extraMin >= 1 ? `${extraMin}분` : fmtM(extra)} 더 걷고, {scoreDiff === null ? '평균 점수 정보 없음' : `안전점수 ${scoreDiff >= 0 ? '+' : ''}${scoreDiff}점`}</b>
+                  <span className="muted"> · {fmtM(extra)} (+{Math.round((extra / result.short.length) * 100)}%)</span>
+                </>
+              )}
+            </span>
+          </div>
           <div className="route-cards">
             {routes.map(({ id, label, color, r }) => (
               <button
                 key={id}
-                className={`route-card ${focus === id ? 'on' : ''}`}
+                className={`route-card ${id === 'safe' ? 'recommended' : ''} ${focus === id ? 'on' : ''}`}
                 style={{ '--c': color }}
                 onClick={() => { setFocus(id); if (id === 'safe') setDetail(true) }}
                 aria-pressed={focus === id}
@@ -208,11 +221,6 @@ export default function RouteCompare({ onHome }) {
               </button>
             ))}
           </div>
-          <p className="route-diff">
-            {same
-              ? '최단 경로가 가장 안심되는 길이에요'
-              : `안심 경로가 ${fmtM(extra)}(+${Math.round((extra / result.short.length) * 100)}%) 더 걸어요${scoreDiff === null ? '' : `. 평균 점수는 ${scoreDiff >= 0 ? '+' : ''}${scoreDiff}점이에요`}`}
-          </p>
           <div className="nav-start">
             <button className="nav-start-main" onClick={() => setNav('gps')}>안심 경로로 안내 시작</button>
             <button className="chip" onClick={() => setNav('demo')}>데모로 보기</button>
