@@ -41,3 +41,12 @@ export const mapLink = ([lat, lng]) => `https://www.google.com/maps/search/?api=
 
 // sms: 본문 붙이기 — "?&body=" 형식이 iOS·Android 둘 다 열림
 export const smsHref = (phone, body) => `sms:${phone}?&body=${encodeURIComponent(body)}`
+
+// 시작 화면의 위치 정보 이용 안내 확인: 확인한 날짜(YYYY-MM-DD, 이 기기 시간)를 저장
+const CONSENT_KEY = 'giljabi.locationConsentAt'
+export const markLocationConsent = () => {
+  const d = new Date()
+  const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  return write(CONSENT_KEY, ymd)
+}
+export const loadLocationConsent = () => read(CONSENT_KEY)

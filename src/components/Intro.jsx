@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { formatPhone, isSetupDone, loadGuardianPhone, markSetupDone } from '../lib/guardian.js'
+import { formatPhone, isSetupDone, loadGuardianPhone, markLocationConsent, markSetupDone } from '../lib/guardian.js'
 import { GuardianForm } from './Sos.jsx'
 
 // ?intro=1 이면 이미 봤어도 다시 띄움 (캡처용)
@@ -7,13 +7,20 @@ const FORCE = new URLSearchParams(window.location.search).get('intro') === '1'
 
 // S1 시작 화면 (처음 한 번): 슬로건, 마스코트 자리, 위치 권한 안내, 보호자 연락처 등록(선택), 시작하기
 // "시작하기"를 누르면 localStorage에 표시해서 다음부터 안 띄움
+// 위치 정보 이용 안내 확인(체크) 전에는 시작하기를 누를 수 없음. 확인한 날짜도 localStorage에 저장
 export default function Intro() {
   const [open, setOpen] = useState(() => FORCE || !isSetupDone())
   const [phone, setPhone] = useState(() => loadGuardianPhone())
   const [form, setForm] = useState(false)
+  const [agreed, setAgreed] = useState(false)   // 위치 정보 이용 안내 확인 (필수)
   if (!open) return null
 
-  const start = () => { markSetupDone(); setOpen(false) }
+  const start = () => {
+    if (!agreed) return
+    markLocationConsent()   // 확인한 날짜 저장
+    markSetupDone()
+    setOpen(false)
+  }
 
   return (
     <div className="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title">
@@ -27,6 +34,11 @@ export default function Intro() {
         <div className="intro-card">
           <p className="intro-card-title">위치 권한 안내</p>
           <p className="muted">실시간 안내와 "내 위치에서 출발"에 필요해요. 위치를 쓸 때 브라우저가 허용할지 물어봐요. 위치는 서버로 보내지 않아요.</p>
+          {/* 필수 확인: 체크해야 시작하기가 켜짐. 글자 어디를 눌러도 체크되게 label로 감쌈 */}
+          <label className="intro-consent">
+            <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+            <span>위치 정보 이용 안내를 확인했어요 <b>(필수)</b></span>
+          </label>
         </div>
 
         {phone && !form ? (
@@ -46,7 +58,7 @@ export default function Intro() {
         )}
       </div>
 
-      <button className="nav-start-main intro-start" onClick={start}>시작하기</button>
+      <button className="nav-start-main intro-start" onClick={start} disabled={!agreed}>시작하기</button>
     </div>
   )
 }

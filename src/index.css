@@ -688,3 +688,19 @@ p { margin: 0; }
 .badge { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; vertical-align: 1px; white-space: nowrap; }
 .badge-safe { background: var(--safe-badge); color: var(--bg); }
 .badge-danger { background: var(--danger); color: #FFFFFF; }
+
+/* S1 위치 정보 이용 안내 확인 (필수): 글자까지 눌러지는 label, 높이 44px 이상 */
+.intro-consent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 6px 2px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  cursor: pointer;
+}
+.intro-consent input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.intro-consent b { color: var(--accent); font-weight: 700; }
+.nav-start-main:disabled { background: var(--surface-2); color: var(--muted); opacity: 0.55; cursor: not-allowed; }
