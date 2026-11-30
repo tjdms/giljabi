@@ -487,7 +487,7 @@ p { margin: 0; }
   border-top: 1px solid var(--line);
 }
 
-/* 마스코트 자리 (이미지 확정 전, 원 모양 자리만) */
+/* 마스코트 자리 (S9 내 위치 옆 작은 원 — 이미지 없음) */
 .mascot {
   display: grid;
   place-items: center;
@@ -499,7 +499,6 @@ p { margin: 0; }
   text-align: center;
   flex: none;
 }
-.mascot.big { width: 104px; height: 104px; }
 
 /* S10 도착 */
 .arrived-screen {
@@ -517,6 +516,7 @@ p { margin: 0; }
   overflow-y: auto;
 }
 .arrived-screen .stat-row { width: 100%; }
+.arrive-mascot { width: 160px; height: auto; flex: none; }   /* 피그마 S10 10:235, 3배 PNG */
 .arrived-actions { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .arrived-actions .guardian-form { text-align: left; padding: 12px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); }
 .arrived-sms { display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; padding: 12px; }
@@ -585,12 +585,12 @@ p { margin: 0; }
   overflow-y: auto;
 }
 .intro-hero { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; min-height: 260px; }
-.intro .mascot.big { width: 150px; height: 150px; }
+.intro-mascot { width: 190px; max-width: 60%; height: auto; }   /* 피그마 S1 28:6, 3배 PNG */
 .intro-slogan { font-size: 24px; font-weight: 900; line-height: 1.4; }
 .intro-cards { display: flex; flex-direction: column; gap: 8px; }
 .intro-card { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); text-align: left; }
 .intro-card-title { font-size: 14px; font-weight: 700; }
-.intro-card-button { border: 1px solid var(--surface-2); align-items: center; font-size: 14px; font-weight: 500; }
+.intro-card-button { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); color: var(--text); font-size: 14px; font-weight: 500; }
 .intro-link { align-self: flex-start; }
 .intro-start { flex: none; padding: 14px; font-size: 16px; }
 

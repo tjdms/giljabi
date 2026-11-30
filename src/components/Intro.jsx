@@ -18,7 +18,7 @@ export default function Intro() {
   return (
     <div className="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title">
       <div className="intro-hero">
-        <div className="mascot big" aria-hidden>마스코트</div>
+        <img className="intro-mascot" src={`${import.meta.env.BASE_URL}img/mascot-start.png`} alt="안내 캐릭터 길동이와 반디" />
         <p id="intro-title" className="intro-slogan">가장 짧은 길보다,<br />더 안심되는 길</p>
         <p className="muted">바른길라잡이 · 부산 남구 대학가 밤길 안내</p>
       </div>
@@ -42,7 +42,7 @@ export default function Intro() {
             <GuardianForm initial={phone} onSaved={(p) => { setPhone(p); setForm(false) }} onLater={() => setForm(false)} laterLabel="취소" />
           </div>
         ) : (
-          <button className="intro-card intro-card-button" onClick={() => setForm(true)}>보호자 연락처 등록 (선택)</button>
+          <button className="intro-card-button" onClick={() => setForm(true)}>보호자 연락처 등록 (선택)</button>
         )}
       </div>
 

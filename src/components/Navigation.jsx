@@ -250,7 +250,7 @@ export default function Navigation({ maps, map, graph, route, dest, mode, onExit
         </section>
       ) : (
         <section className="arrived-screen" aria-label="도착">
-          <div className="mascot big" aria-hidden>마스코트</div>
+          <img className="arrive-mascot" src={`${import.meta.env.BASE_URL}img/mascot-arrive.png`} alt="안전하게 도착해 기뻐하는 길동이와 반디" />
           <p className="nav-arrived-title">무사히 도착했어요!</p>
           <div className="stat-row">
             <div><b>{fmtM(walked.current.m)}</b><span>걸은 거리</span></div>
