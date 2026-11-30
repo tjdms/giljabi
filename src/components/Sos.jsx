@@ -121,7 +121,7 @@ export default function Sos() {
             <button className="chip" onClick={() => setStage('closed')}>닫기</button>
           </header>
 
-          <a className="sos-action sos-call" href="tel:112">112 전화하기</a>
+          <a className="sos-action sos-call" href="tel:112">112 전화 걸기</a>
           {phone ? (
             <a className="sos-action" href={smsHref(phone, message)}>
               보호자에게 위치 문자 보내기
