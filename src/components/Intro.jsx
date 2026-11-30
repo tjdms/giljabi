@@ -20,7 +20,7 @@ export default function Intro() {
       <div className="intro-hero">
         <div className="mascot big" aria-hidden>마스코트</div>
         <p id="intro-title" className="intro-slogan">가장 짧은 길보다,<br />더 안심되는 길</p>
-        <p className="muted">길잡이들 · 부산 남구 대학가 밤길 안내</p>
+        <p className="muted">바른길라잡이 · 부산 남구 대학가 밤길 안내</p>
       </div>
 
       <div className="intro-cards">

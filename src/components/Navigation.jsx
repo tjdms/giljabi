@@ -201,7 +201,7 @@ export default function Navigation({ maps, map, graph, route, dest, mode, onExit
   const remainingM = prog ? prog.remainingM : totalM
   const doneRatio = totalM ? 1 - remainingM / totalM : 0
   const elapsedMin = Math.max(1, Math.round(((arrivedAt.current ?? Date.now()) - startedAt.current) / 60000))
-  const arrivedMsg = `[길잡이들] 무사히 도착했어요.${pos ? ` 지금 위치: ${mapLink(pos.latlng)}` : ''}`
+  const arrivedMsg = `[바른길라잡이] 무사히 도착했어요.${pos ? ` 지금 위치: ${mapLink(pos.latlng)}` : ''}`
 
   return (
     <div className="nav-overlay">

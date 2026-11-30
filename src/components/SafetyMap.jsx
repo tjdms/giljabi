@@ -142,7 +142,7 @@ export default function SafetyMap() {
       </div>
 
       <header className="map-top">
-        <h1 className="brand">길잡이들</h1>
+        <h1 className="brand">바른길라잡이</h1>
         <div className="chips" role="group" aria-label="시설 레이어">
           {Object.entries(FACILITY_TYPES).map(([type, t]) => (
             <button

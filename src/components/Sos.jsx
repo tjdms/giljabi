@@ -70,8 +70,8 @@ export default function Sos() {
   }, [loc, facilities])
 
   const message = loc
-    ? `[길잡이들] 도움이 필요해요. 지금 위치: ${mapLink(loc.latlng)} (오차 약 ${Math.round(loc.accuracy)}m)`
-    : '[길잡이들] 도움이 필요해요. 위치를 확인하지 못했어요. 전화 주세요.'
+    ? `[바른길라잡이] 도움이 필요해요. 지금 위치: ${mapLink(loc.latlng)} (오차 약 ${Math.round(loc.accuracy)}m)`
+    : '[바른길라잡이] 도움이 필요해요. 위치를 확인하지 못했어요. 전화 주세요.'
 
   return (
     <>
