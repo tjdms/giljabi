@@ -248,8 +248,27 @@ p { margin: 0; }
 .swatch.short { border-color: #9AA0AA; border-top-style: dashed; }
 .route-big { font-size: 20px; font-weight: 700; }
 .route-score { font-size: 13px; color: var(--muted); }
-.route-score b { color: var(--text); }
-.route-diff { margin-top: 10px; font-size: 13px; line-height: 1.5; }
+.route-score b { color: var(--accent); }
+/* S5 차이 줄 (카드 위) */
+.route-diff {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--inner);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.route-diff-icon { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--surface-2); font-size: 13px; }
+.route-diff .muted { display: inline; }
+/* S5 추천 안심 경로 카드 = 강조색 */
+.route-card.recommended { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.route-card.recommended .muted, .route-card.recommended .route-score, .route-card.recommended .route-nodata { color: var(--on-accent); opacity: 0.8; }
+.route-card.recommended .route-score b, .route-card.recommended .route-more { color: var(--on-accent); }
+.route-card.recommended.on { box-shadow: inset 0 0 0 2px var(--on-accent); }
 .route-nodata { font-size: 11px; color: var(--muted); line-height: 1.4; }
 
 /* 실시간 안내 */
@@ -616,3 +635,8 @@ p { margin: 0; }
   text-align: left;
 }
 .search-box span { font-size: 16px; color: var(--text); }
+
+/* 배지: S6 "가장 안전", S7 "가장 위험" */
+.badge { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; vertical-align: 1px; white-space: nowrap; }
+.badge-safe { background: var(--safe-badge); color: var(--bg); }
+.badge-danger { background: var(--danger); color: #FFFFFF; }

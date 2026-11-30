@@ -21,6 +21,8 @@ export default function RouteDetail({ route, onBack, onShowShort, onStart }) {
     const s = routeSections(route.path)
     return index ? s.map((x) => ({ ...x, near: countNear(index, x.features) })) : s
   }, [route, index])
+  // "가장 안전" 배지: 점수가 있는 구간 중 평균 점수가 가장 높은 줄 하나 (같으면 앞쪽)
+  const safest = sections.reduce((best, s, i) => (s.score !== null && (best === -1 || s.score > sections[best].score) ? i : best), -1)
 
   return (
     <div className="detail-screen" role="dialog" aria-modal="true" aria-labelledby="route-detail-title">
@@ -48,7 +50,10 @@ export default function RouteDetail({ route, onBack, onShowShort, onStart }) {
               {s.noData ? '-' : Math.round(s.score)}
             </span>
             <span className="section-text">
-              <span className="section-name">{s.label}{s.named ? '' : ' (이름 없음)'}</span>
+              <span className="section-name">
+                {s.label}{s.named ? '' : ' (이름 없음)'}
+                {i === safest && <span className="badge badge-safe">가장 안전</span>}
+              </span>
               <span className="muted">
                 {fmtM(s.length)} · {s.noData ? '공공데이터 미포함' : `평균 ${Math.round(s.score)}점`}
               </span>
